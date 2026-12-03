@@ -36,24 +36,24 @@ jobs:
 
       - name: Build x64 and ARM64
         run: |
-          cargo build --release -p kapix-app --locked --target x86_64-pc-windows-msvc
-          cargo build --release -p kapix-app --locked --target aarch64-pc-windows-msvc
+          cargo build --release -p argus-app --locked --target x86_64-pc-windows-msvc
+          cargo build --release -p argus-app --locked --target aarch64-pc-windows-msvc
 
       - name: Package Windows release zip and portable executables
         shell: pwsh
         run: |
           $ver = "${{ steps.version.outputs.version }}"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $x64 = "target/x86_64-pc-windows-msvc/release/kapix.exe"
-          $arm64 = "target/aarch64-pc-windows-msvc/release/kapix.exe"
-          Copy-Item $x64 dist/kapix.exe
-          Copy-Item $arm64 dist/kapix-arm64.exe
+          $x64 = "target/x86_64-pc-windows-msvc/release/argus.exe"
+          $arm64 = "target/aarch64-pc-windows-msvc/release/argus.exe"
+          Copy-Item $x64 dist/argus.exe
+          Copy-Item $arm64 dist/argus-arm64.exe
 
-          $stage = "target/x86_64-pc-windows-msvc/release/kapix-$ver-windows-x64"
+          $stage = "target/x86_64-pc-windows-msvc/release/argus-$ver-windows-x64"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item $x64 "$stage/kapix.exe"
+          Copy-Item $x64 "$stage/argus.exe"
           Copy-Item LICENSE "$stage/"
-          Compress-Archive -Path "$stage/*" -DestinationPath "dist/kapix-$ver-windows-x64.zip" -Force
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/argus-$ver-windows-x64.zip" -Force
 
       - name: Build the installer
         shell: pwsh
@@ -65,15 +65,15 @@ jobs:
           }
           $source = (Resolve-Path target/x86_64-pc-windows-msvc/release).Path
           $out = (Resolve-Path dist).Path
-          & $iscc /Q "/DAppVersion=${{ steps.version.outputs.version }}" "/DSourceDir=$source" "/DOutputDir=$out" packaging/windows/kapix.iss
+          & $iscc /Q "/DAppVersion=${{ steps.version.outputs.version }}" "/DSourceDir=$source" "/DOutputDir=$out" packaging/windows/argus.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-Item dist/kapix-*-windows-x64-setup.exe | ForEach-Object { Write-Host ("{0}: {1:N0} bytes" -f $_.Name, $_.Length) }
+          Get-Item dist/argus-*-windows-x64-setup.exe | ForEach-Object { Write-Host ("{0}: {1:N0} bytes" -f $_.Name, $_.Length) }
 
       - name: Checksums
         shell: bash
         run: |
           cd dist
-          sha256sum kapix-*-windows-x64-setup.exe kapix.exe kapix-arm64.exe kapix-*-windows-x64.zip > SHA256SUMS.txt
+          sha256sum argus-*-windows-x64-setup.exe argus.exe argus-arm64.exe argus-*-windows-x64.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
           ls -lh
 
@@ -82,10 +82,10 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            dist/kapix-*-windows-x64-setup.exe
-            dist/kapix.exe
-            dist/kapix-arm64.exe
-            dist/kapix-*-windows-x64.zip
+            dist/argus-*-windows-x64-setup.exe
+            dist/argus.exe
+            dist/argus-arm64.exe
+            dist/argus-*-windows-x64.zip
             dist/SHA256SUMS.txt
           draft: true
           generate_release_notes: true
@@ -94,12 +94,12 @@ jobs:
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v7
         with:
-          name: kapix-${{ steps.version.outputs.version }}-windows
+          name: argus-${{ steps.version.outputs.version }}-windows
           path: |
-            dist/kapix-*-windows-x64-setup.exe
-            dist/kapix.exe
-            dist/kapix-arm64.exe
-            dist/kapix-*-windows-x64.zip
+            dist/argus-*-windows-x64-setup.exe
+            dist/argus.exe
+            dist/argus-arm64.exe
+            dist/argus-*-windows-x64.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
@@ -126,27 +126,27 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Build Linux x64
-        run: cargo build --release -p kapix-app --locked
+        run: cargo build --release -p argus-app --locked
 
       - name: Package Linux tarball and checksums
         run: |
           ver="${{ steps.version.outputs.version }}"
-          stage="dist/kapix-${ver}-linux-x64"
+          stage="dist/argus-${ver}-linux-x64"
           mkdir -p "$stage/packaging/linux" "$stage/packaging/niri" "$stage/assets"
-          cp target/release/kapix "$stage/"
-          cp packaging/linux/kapix.desktop packaging/linux/install.sh "$stage/packaging/linux/"
-          cp packaging/niri/kapix.kdl "$stage/packaging/niri/"
+          cp target/release/argus "$stage/"
+          cp packaging/linux/argus.desktop packaging/linux/install.sh "$stage/packaging/linux/"
+          cp packaging/niri/argus.kdl "$stage/packaging/niri/"
           cp assets/icon.svg "$stage/assets/"
           cp LICENSE "$stage/"
-          tar -C dist -czf "dist/kapix-${ver}-linux-x64.tar.gz" "kapix-${ver}-linux-x64"
-          (cd dist && sha256sum "kapix-${ver}-linux-x64.tar.gz" > SHA256SUMS-linux.txt && cat SHA256SUMS-linux.txt)
+          tar -C dist -czf "dist/argus-${ver}-linux-x64.tar.gz" "argus-${ver}-linux-x64"
+          (cd dist && sha256sum "argus-${ver}-linux-x64.tar.gz" > SHA256SUMS-linux.txt && cat SHA256SUMS-linux.txt)
 
       - name: Attach to a draft release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            dist/kapix-*-linux-x64.tar.gz
+            dist/argus-*-linux-x64.tar.gz
             dist/SHA256SUMS-linux.txt
           draft: true
           generate_release_notes: true
@@ -155,7 +155,7 @@ jobs:
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v7
         with:
-          name: kapix-${{ steps.version.outputs.version }}-linux-x64
+          name: argus-${{ steps.version.outputs.version }}-linux-x64
           path: |
-            dist/kapix-*-linux-x64.tar.gz
+            dist/argus-*-linux-x64.tar.gz
             dist/SHA256SUMS-linux.txt

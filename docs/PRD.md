@@ -1,12 +1,13 @@
-# Product Requirements Document (PRD): Kapix
+# Product Requirements Document (PRD): Argus Snap
 
-**Product Name:** Kapix — Instant Screenshot, Annotation & OCR Tool for Windows  
+**Product Name:** Argus Snap *(formerly Kapix)* — Instant Screenshot, Annotation & OCR Tool for Windows & Linux (Wayland)  
+**Suite:** **A** in **K · A · R · E · L · I** (Argus Panoptes, the hundred-eyed watchman)  
 **Document Status:** Draft v1.2 (All-Rust FE + BE)  
 **Date:** 2026-11-23  
-**Target Platform:** Windows 10 (1903 / Build 18362+) & Windows 11 (x64 & ARM64)  
+**Target Platform:** Windows 10 (1903 / Build 18362+) & Windows 11 (x64 & ARM64), plus Linux (Wayland)  
 **Primary Stack (100% Rust — FE & BE):**
-- **Rust Backend (`kapix-core`, `kapix-win`):** `windows` crate (DXGI Desktop Duplication, GDI `BitBlt`, Win32 hotkeys/tray/DWM, WinRT `Windows.Media.Ocr`, WIC), `arboard`, `png`/`fdeflate`, `serde` + `toml`
-- **Rust Frontend (`kapix-ui`, `kapix-app`):** `softbuffer` + `tiny-skia` + `ab_glyph` (embedded Kavox-family Archivo typeface, Segoe UI from Windows for non-Latin fallback; pure-Rust `egui` evaluated as alternative) — **zero HTML/CSS/JS, zero WebView2/Electron/Tauri, zero .NET/C++ UI layers**
+- **Rust Backend (`argus-core`, `argus-win`, `argus-linux`):** `windows` crate (DXGI Desktop Duplication, GDI `BitBlt`, Win32 hotkeys/tray/DWM, WinRT `Windows.Media.Ocr`, WIC), `wayrs-client` on Linux, `png`/`fdeflate`, `serde` + `toml`
+- **Rust Frontend (`argus-ui`, `argus-app`):** `softbuffer` + `tiny-skia` + `ab_glyph` (embedded K·A·R·E·L·I suite Archivo typeface, Segoe UI from Windows for non-Latin fallback; pure-Rust `egui` evaluated as alternative) — **zero HTML/CSS/JS, zero WebView2/Electron/Tauri, zero .NET/C++ UI layers**
 
 ---
 
@@ -14,7 +15,7 @@
 
 Built-in **Windows Snipping Tool** suffers from noticeable launch lag (WinUI/UWP cold-start overhead), awkward post-capture workflows, and slow OCR discovery. Conversely, **ShareX** is powerful but built on .NET, ships with a large footprint, and buries everyday actions under 100+ nested menus and cloud-uploader settings most users never touch.
 
-**Kapix** replaces both for the 95% everyday workflow: **instant screen capture, minimal high-signal annotation, irreversible redaction, and zero-bundle built-in OCR**. Both the **frontend (overlay, annotation canvas, floating toolbar, loupe, toasts, tray, settings, pin windows)** and the **backend (screen capture, hotkeys, OCR, clipboard, image encoding, config)** are written **100% in Rust**, compiling into a **single portable native executable under 3 MB** with **< 50 ms hotkey-to-overlay latency** and **< 10 MB idle memory**.
+**Argus Snap** (`argus`) replaces both for the 95% everyday workflow: **instant screen capture, minimal high-signal annotation, irreversible redaction, and zero-bundle built-in OCR**. Both the **frontend (overlay, annotation canvas, floating toolbar, loupe, toasts, tray, settings, pin windows)** and the **backend (screen capture, hotkeys, OCR, clipboard, image encoding, config)** are written **100% in Rust**, compiling into a **single portable native executable under 3 MB** with **< 50 ms hotkey-to-overlay latency** and **< 10 MB idle memory**.
 
 ---
 
@@ -27,7 +28,7 @@ Built-in **Windows Snipping Tool** suffers from noticeable launch lag (WinUI/UWP
 
 ### Competitive Benchmark Targets
 
-| Metric | Windows Snipping Tool | ShareX | **Kapix (Target)** |
+| Metric | Windows Snipping Tool | ShareX | **Argus Snap (Target)** |
 | :--- | :--- | :--- | :--- |
 | **Hotkey → Frozen Overlay (P95)** | 350–1,200 ms | 120–300 ms | **≤ 50 ms** (stretch: `< 30 ms`) |
 | **Installed / Bundle Size** | System UWP package (~40+ MB + WinUI) | ~35 MB + .NET Desktop Runtime (~150 MB) | **≤ 2.5 MB** single `.exe` (hard cap: `4.0 MB`) |
@@ -59,7 +60,7 @@ These are **release-blocking gates** enforced in CI. Any PR that violates a hard
 - **Idle CPU usage (tray resident):** `0.0%` (strictly event-driven Win32 message loop; zero polling timers)
 
 ### 4.2 Bundle Size & Memory Budgets
-- **Release binary size (`kapix.exe`, stripped, x64):** Target `≤ 2.5 MB`, hard cap `4.0 MB`
+- **Release binary size (`argus.exe`, stripped, x64):** Target `≤ 2.5 MB`, hard cap `4.0 MB`
 - **Idle working set (tray resident):** Target `≤ 8 MB`, hard cap `15 MB`
 - **Active capture peak RAM:**
   - Single 1080p/1440p monitor: `≤ 45 MB`
@@ -88,7 +89,7 @@ These are **release-blocking gates** enforced in CI. Any PR that violates a hard
 | **CAP-05** | **Fullscreen & Active Window Hotkeys** | Dedicated hotkeys for instant full virtual/current-monitor capture (`Ctrl+Shift+F`) and active foreground window capture (`Ctrl+Shift+A`) with optional instant clipboard copy. |
 | **CAP-06** | **Dual Workflow Modes** | Configurable default behavior on mouse release: **(a) Quick-Annotate Mode** (default: selection stays active with compact floating toolbar; `Enter` or `Ctrl+C` copies & closes) or **(b) Instant-Copy Mode** (release mouse → immediately copy to clipboard & close; hold `Alt` to enter annotate mode). |
 | **CAP-07** | **Rich Clipboard Output** | Copies image to Windows clipboard so it pastes cleanly into Electron/web apps (Slack, Discord, Notion, Chrome), Office, Paint, and native Win32 apps—writing PNG + DIB formats cleanly. |
-| **CAP-08** | **Quick Save & Auto-Save** | `Ctrl+S` saves PNG immediately (or opens native `GetSaveFileNameW` dialog). Optional background auto-save to a configured directory with filename templates (e.g., `Kapix_{YYYY-MM-DD}_{HH-mm-ss}.png`). |
+| **CAP-08** | **Quick Save & Auto-Save** | `Ctrl+S` saves PNG immediately (or opens native `GetSaveFileNameW` dialog). Optional background auto-save to a configured directory with filename templates (e.g., `Argus_{YYYY-MM-DD}_{HH-mm-ss}.png`). |
 
 ### 5.2 P0 — Minimal High-Signal Annotation Suite
 
@@ -125,14 +126,14 @@ No nested menus, no ribbon, no modal toolboxes. A single compact floating pill t
 - **Pin to Screen (`Ctrl+P`):** Float the captured image as a borderless, always-on-top, draggable reference window (`MouseWheel` scales zoom, `Ctrl+Scroll` adjusts opacity, double-click copies, `Esc` closes).
 - **Recent Captures History (Last 10):** Lightweight ring buffer accessible from the system tray menu to re-copy, save, or re-open a recent snip without bloating disk/RAM.
 - **Headless CLI Interface:** Support scripting & launcher integrations (PowerToys Run, Flow Launcher):
-  - `kapix.exe capture --mode region --copy`
-  - `kapix.exe capture --mode ocr --stdout`
-  - `kapix.exe capture --mode window --out ./shot.png`
+  - `argus.exe capture --mode region --copy`
+  - `argus.exe capture --mode ocr --stdout`
+  - `argus.exe capture --mode window --out ./shot.png`
 - **Launch at Startup:** Single tray toggle managing `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (no admin elevation required).
 
 ### 5.5 Explicit Non-Goals (Anti-Bloat & All-Rust Guardrails)
 
-To keep Kapix permanently fast, tiny, and maintainable in a single toolchain, the following are **explicitly out of scope**:
+To keep Argus Snap permanently fast, tiny, and maintainable in a single toolchain, the following are **explicitly out of scope**:
 - Any non-Rust frontend stack: **no HTML/CSS/JS, TypeScript, React, Svelte, WebView2, Electron, Tauri, XAML, or .NET**.
 - Native C/C++ wrapper dependencies requiring `cmake` or vendored C libraries where pure-Rust or OS-provided Win32/WinRT APIs exist.
 - Video / GIF / MP4 screen recording (avoids FFmpeg/MediaFoundation complexity and binary bloat).
@@ -144,30 +145,31 @@ To keep Kapix permanently fast, tiny, and maintainable in a single toolchain, th
 
 ## 6. System Architecture: 100% Rust Frontend & Backend
 
-Kapix is structured as a **single Cargo workspace** with a strict, clean boundary between **pure-Rust frontend crates** (rendering, UI state, input handling, HUD/windows) and **pure-Rust backend crates** (OS capture, hotkeys, OCR, clipboard, persistence, and image processing). Everything compiles via a single `cargo build --release` into one static `.exe`.
+Argus Snap is structured as a **single Cargo workspace** with a strict, clean boundary between **pure-Rust frontend crates** (rendering, UI state, input handling, HUD/windows) and **pure-Rust backend crates** (OS capture, hotkeys, OCR, clipboard, persistence, and image processing). Everything compiles via a single `cargo build --release` into one static binary (`argus.exe` / `argus`).
 
 ### 6.1 Cargo Workspace Split (All-Rust FE + BE)
 
 | Layer | Crate | Language & Dependencies | Responsibilities |
 | :--- | :--- | :--- | :--- |
-| **Backend (OS)** | `kapix-win` | 100% Rust (`windows`, `arboard`) | DXGI Desktop Duplication, GDI `BitBlt` fallback, HDR tone-mapping metadata, `RegisterHotKey`, `DwmGetWindowAttribute` window snap, `Windows.Media.Ocr` WinRT bridge, Win32 clipboard (`CF_DIBV5` + `"PNG"`), WIC encoder, startup registry. |
-| **Backend (Domain)** | `kapix-core` | 100% pure Rust (`serde`, `toml`, `png`/`fdeflate`) | Platform-independent capture state machine, virtual-desktop physical-pixel math, vector annotation graph & Undo/Redo stack, destructive mosaic/pixelate redaction, filename templating, `config.toml` schema & hot-reload. |
-| **Frontend (UI)** | `kapix-ui` | 100% pure Rust (`softbuffer`, `tiny-skia`, `ab_glyph`) | Full-virtual-desktop frozen overlay, region selection handles, magnifier loupe & HEX readout, floating pill annotation toolbar, inline text callout input, non-blocking toast popups, optional lightweight Settings window, and Pin-to-Screen window (P1). |
-| **Entrypoint** | `kapix-app` | 100% Rust (binary crate) | Single-instance guard (`CreateMutexW`), Win32 tray icon & event loop wiring `kapix-win` + `kapix-core` + `kapix-ui`, CLI argument dispatch, and DPI-aware manifest embedding (`build.rs`). |
+| **Backend (OS)** | `argus-win` | 100% Rust (`windows`) | DXGI Desktop Duplication, GDI `BitBlt` fallback, HDR tone-mapping metadata, `RegisterHotKey`, `DwmGetWindowAttribute` window snap, `Windows.Media.Ocr` WinRT bridge, Win32 clipboard (`CF_DIBV5` + `"PNG"`), WIC encoder, startup registry. |
+| **Backend (Linux)** | `argus-linux` | 100% pure Rust (`wayrs-client`, `rustix`, `jpeg-encoder`) | Wayland screencopy capture, `memfd` SHM swapchain, compositor window snap, `wl-copy` clipboard, `tesseract` OCR, XDG paths, TZif local time. |
+| **Backend (Domain)** | `argus-core` | 100% pure Rust (`serde`, `toml`, `png`/`fdeflate`) | Platform-independent capture state machine, virtual-desktop physical-pixel math, vector annotation graph & Undo/Redo stack, destructive mosaic/pixelate redaction, filename templating, `config.toml` schema & hot-reload. |
+| **Frontend (UI)** | `argus-ui` | 100% pure Rust (`tiny-skia`, `ab_glyph`) | Full-virtual-desktop frozen overlay, region selection handles, magnifier loupe & HEX readout, floating pill annotation toolbar, inline text callout input, non-blocking toast popups, optional lightweight Settings window, and Pin-to-Screen window (P1). |
+| **Entrypoint** | `argus-app` | 100% Rust (binary crate `argus`) | Single-instance guard (`CreateMutexW`), Win32 tray icon & event loop / Wayland overlay & pin hosts wiring `argus-win`/`argus-linux` + `argus-core` + `argus-ui`, CLI argument dispatch, and DPI-aware manifest embedding (`build.rs`). |
 
 ### 6.2 High-Level Architecture (Rust BE ↔ Rust FE)
 
 ```mermaid
 flowchart LR
-    subgraph BE["Rust Backend (kapix-win + kapix-core)"]
+    subgraph BE["Rust Backend (argus-win + argus-core)"]
         HK["Win32 Hotkey & Tray Daemon\n(RegisterHotKey / HWND_MESSAGE)"]
         CAP["Capture Engine\n(DXGI Desktop Duplication\n+ GDI BitBlt Fallback)"]
         CORE["Domain Core\n(State Machine, Vector Stack,\nRedaction, config.toml)"]
-        EXP["Export & OS Services\n(arboard/Win32 Clipboard,\nWIC/PNG Save, Windows.Media.Ocr)"]
+        EXP["Export & OS Services\n(Win32 Clipboard,\nWIC/PNG Save, Windows.Media.Ocr)"]
     end
 
-    subgraph FE["Rust Frontend (kapix-ui)"]
-        OV["Frozen Capture Overlay\n(softbuffer + tiny-skia)"]
+    subgraph FE["Rust Frontend (argus-ui)"]
+        OV["Frozen Capture Overlay\n(tiny-skia)"]
         HUD["Floating Toolbar, Magnifier\nLoupe & Inline Text Input\n(ab_glyph + embedded Archivo,\nSegoe UI fallback)"]
         TOAST["Native-Style Toast &\nSettings / Pin Windows"]
     end
@@ -210,17 +212,17 @@ Both candidates are **100% Rust frontends** with zero web stack; the trade-off i
 | **UI Development Effort** | Small custom Rust HUD (~400–600 LOC for 1 floating toolbar + loupe + compact settings panel) | Built-in widgets for rich forms & preference tabs |
 
 **Architectural Decision:**  
-Use **Option A (100% pure-Rust `softbuffer` + `tiny-skia` + `ab_glyph` on native Win32 borderless windows)** across the entire frontend (`kapix-ui`): capture overlay, magnifier loupe, floating pill annotation toolbar, lightweight toast notifications, and optional minimal Settings/Pin windows. Because Kapix intentionally avoids complex menus, a compact custom-drawn Rust UI is ~600 lines of clean code, reuses the exact same `tiny-skia` rasterizer for both live preview and flattened export (pixel-perfect WYSIWYG), embeds the Kavox-family **Archivo** typeface (Regular, Medium, SemiExpanded SemiBold; a ~141 KB Latin subset, OFL-licensed) and falls back to Windows' built-in `Segoe UI` from `%WINDIR%\Fonts` for any glyph Archivo lacks (Cyrillic, CJK, ... in Text annotations and toasts), and keeps the single `.exe` under **2.5 MB** with sub-30 ms overlay open latency.
+Use **Option A (100% pure-Rust `tiny-skia` + `ab_glyph` blitted directly to native Win32/Wayland surfaces)** across the entire frontend (`argus-ui`): capture overlay, magnifier loupe, floating pill annotation toolbar, lightweight toast notifications, and optional minimal Settings/Pin windows. Because Argus Snap intentionally avoids complex menus, a compact custom-drawn Rust UI is ~600 lines of clean code, reuses the exact same `tiny-skia` rasterizer for both live preview and flattened export (pixel-perfect WYSIWYG), embeds the K·A·R·E·L·I suite **Archivo** typeface (Regular, Medium, SemiExpanded SemiBold; a ~141 KB Latin subset, OFL-licensed) and falls back to Windows' built-in `Segoe UI` from `%WINDIR%\Fonts` for any glyph Archivo lacks (Cyrillic, CJK, ... in Text annotations and toasts), and keeps the single `.exe` under **2.5 MB** with sub-30 ms overlay open latency.
 
-### 6.4.1 Visual design: Kavox family
+### 6.4.1 Visual design: K · A · R · E · L · I suite
 
-Kapix is visually part of the same product family as **Kavox**; the design tokens live in `kapix-ui/src/theme.rs` (`Palette::DARK` / `Palette::LIGHT`) and are copied one-for-one from Kavox's palette:
+Argus Snap shares its visual language with the rest of the **K · A · R · E · L · I** suite (Klio Pad, Argus Snap, Rhea Reel, Enki Darkroom, Lyra Audio, Iris Loupe); the design tokens live in `argus-ui/src/theme.rs` (`Palette::DARK` / `Palette::LIGHT`):
 
 - **Tokens:** warm neutral grays (never blue/slate) — `bg`, `panel`, `surface`, `surface_2`, `line`, `line_strong`, `text`, `muted`, `faint`, plus `lit` / `on_lit` (the off-white "lit" fill in dark, near-black in light, used for primary buttons and the active tool), `focus`, `scrim` and `shadow`. Radii: field `10`, pad/popover `16`, panel `20`, segment `15`; popovers use a soft y-offset 12 / blur 32 shadow. Borders are 1 px `line`.
 - **Typography:** Archivo — Regular for body (14) and small text (12), Medium for labels/buttons, SemiExpanded SemiBold for headings and step numbers.
-- **Light and dark follow Windows:** `[ui] theme = "system"` (default) reads `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme` each time an overlay or toast is shown; `"dark"` / `"light"` force a palette. The overlay scrim, selection frame, loupe, toolbar and toasts all use the same palette.
+- **Light and dark follow the OS:** `[ui] theme = "system"` (default) reads `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme` on Windows (and `ARGUS_THEME` / GTK settings on Linux) each time an overlay or toast is shown; `"dark"` / `"light"` force a palette. The overlay scrim, selection frame, loupe, toolbar and toasts all use the same palette.
 - **Red is the single brand accent:** the logo's capture crosshair red `#E8262D` marks the loupe's center pixel, the text caret and the default annotation color; the selection frame, handles, active tool and primary button are neutral (`focus` / `lit`). There is no blue anywhere in the UI.
-- **Icons:** lucide-style stroked icons on a 24-unit grid (stroke 2.0, round caps/joins), drawn from SVG path data with `tiny-skia`; the app mark (tray icon, `kapix.exe` icon) is rasterized from the same geometry as `assets/icon.svg` (`kapix_ui::brand::render_app_icon`).
+- **Icons:** lucide-style stroked icons on a 24-unit grid (stroke 2.0, round caps/joins), drawn from SVG path data with `tiny-skia`; the app mark (tray icon, `argus.exe` icon) is rasterized from the same geometry as `assets/icon.svg` (`argus_ui::brand::render_app_icon`).
 
 ### 6.5 Key Subsystem Implementation Details
 
@@ -240,24 +242,23 @@ Kapix is visually part of the same product family as **Kavox**; the design token
 - **PrintScreen Override (Optional):** Disabled by default to avoid fighting Windows; can be enabled via config (with a clean helper link to Windows Settings or optional low-level `WH_KEYBOARD_LL` hook when explicitly opted in).
 
 #### C. Clipboard & Image Encoding
-- **Clipboard (`arboard` + Win32 enhancement):**
-  - MVP uses `arboard::Clipboard::set_image` for fast, reliable RGBA image copy and `set_text` for OCR/HEX copy.
-  - Enhancement (P0/P1): Write both standard `CF_DIBV5` and registered `"PNG"` clipboard format via Win32 `SetClipboardData` so transparency and compact clipboard payloads work seamlessly across Discord, Slack, Chrome, and Paint.
+- **Clipboard (Win32 direct):**
+  - Writes both standard `CF_DIBV5` and registered `"PNG"` clipboard format via Win32 `SetClipboardData` so transparency and compact clipboard payloads work seamlessly across Discord, Slack, Chrome, and Paint.
 - **Image Encoding (Zero-Bloat Codec Strategy):**
-  - Prefer **Windows Imaging Component (`WIC` via `windows::Win32::Graphics::Imaging`)** or minimal `png` crate (`Compression::Fast`) for PNG/JPEG encoding. Using built-in WIC eliminates bundling third-party JPEG/WebP encoders and saves ~250–500 KB of binary size.
+  - Uses **Windows Imaging Component (`WIC` via `windows::Win32::Graphics::Imaging`)** on Windows and minimal `png` / `jpeg-encoder` crates to keep binary size small.
 
 #### D. Instant OCR (`Windows.Media.Ocr`)
 - Crop selected region from the frozen `BGRA8` buffer (before dimming/annotations).
 - Wrap buffer into a WinRT `IBuffer` / `DataWriter` → `SoftwareBitmap::CreateCopyFromBuffer(..., BitmapPixelFormat::Bgra8, BitmapAlphaMode::Premultiplied)`.
 - Call `OcrEngine::TryCreateFromUserProfileLanguages()` → `engine.RecognizeAsync(&bitmap)` on a lightweight worker thread so the overlay dismisses instantly while OCR completes in ~80–200 ms.
-- Copy joined `OcrResult.Lines()` text to clipboard via `arboard` and trigger a non-intrusive toast notification.
+- Copy joined `OcrResult.Lines()` text to clipboard and trigger a non-intrusive toast notification.
 
 ---
 
 ## 7. Configuration & UX Specification
 
 ### 7.1 Zero-Config Defaults & `config.toml`
-Kapix works immediately on first double-click with zero setup wizard. Power users can edit `%APPDATA%\Kapix\config.toml` (opened via Tray → *Edit Config*, auto-reloaded on file change):
+Argus Snap works immediately on first double-click with zero setup wizard. Power users can edit `%APPDATA%\Argus\config.toml` (opened via Tray → *Edit Config*, auto-reloaded on file change):
 
 ```toml
 [hotkeys]
@@ -275,8 +276,8 @@ play_sound = false
 
 [save]
 auto_save = false
-directory = "%USERPROFILE%\\Pictures\\Kapix"
-filename_template = "Kapix_{YYYY-MM-DD}_{HH-mm-ss}"
+directory = "%USERPROFILE%\\Pictures\\Argus"
+filename_template = "Argus_{YYYY-MM-DD}_{HH-mm-ss}"
 format = "png" # png | jpeg
 
 [ocr]
@@ -313,8 +314,8 @@ theme = "system"
 2. **Mixed-DPI & Negative Coordinates:** Multi-monitor layouts where a secondary display sits left or above the primary monitor produce negative coordinates (e.g., `x = -1920`). All capture rectangles, window snap bounds, and mouse coordinates must stay strictly in **physical pixels** internally and convert only when rendering UI chrome per monitor DPI.
 3. **DRM & Elevated Windows:**
    - Windows protected by `WDA_EXCLUDEFROMCAPTURE` render black by OS design (documented expected behavior).
-   - If the active foreground window runs as Administrator while Kapix runs standard-user, `RegisterHotKey` still works on Windows, though optional `WH_KEYBOARD_LL` hooks cannot intercept keys while elevated windows have focus. Kapix stays standard-user by default (no UAC prompt on startup).
-4. **Offline & Zero Telemetry:** Kapix makes **zero network requests**. No update pings, crash uploads, or analytics.
+   - If the active foreground window runs as Administrator while Argus runs standard-user, `RegisterHotKey` still works on Windows, though optional `WH_KEYBOARD_LL` hooks cannot intercept keys while elevated windows have focus. Argus stays standard-user by default (no UAC prompt on startup).
+4. **Offline & Zero Telemetry:** Argus Snap makes **zero network requests**. No update pings, crash uploads, or analytics.
 5. **Windows SmartScreen & AV Reputation:** Unsigned native Rust binaries registering global hotkeys can trigger SmartScreen warnings. Release pipeline must publish reproducible GitHub Actions builds, SHA-256 checksums, and plan for Authenticode code signing (e.g., SignPath Foundation for OSS or EV/Azure Trusted Signing).
 
 ---
@@ -334,9 +335,9 @@ panic = "abort"        # Remove unwinding tables (~150-300 KB saved)
 ### Dependency Discipline (100% Pure-Rust Toolchain)
 - **Single-language build:** Zero Node.js, npm, Vite, WebView2, CMake, or C/C++ vendored libraries. The entire frontend and backend compile in one `cargo build --release` invocation (`cargo-deny` / CI check to prevent accidental `cc` or web-runtime dependencies).
 - **`windows` crate:** Enable *only* exact required Win32/WinRT features (`Win32_Graphics_Dxgi`, `Win32_Graphics_Direct3D11`, `Win32_Graphics_Gdi`, `Win32_Graphics_Dwm`, `Win32_Graphics_Imaging`, `Win32_UI_WindowsAndMessaging`, `Win32_UI_Input_KeyboardAndMouse`, `Win32_UI_Shell`, `Media_Ocr`, `Graphics_Imaging`, `Storage_Streams`). Never enable broad wildcard features.
-- **Minimal embedded fonts:** Kapix embeds exactly one typeface family, the Kavox-family **Archivo**, as a ~141 KB Latin subset (3 × ~47 KB TTF: Regular, Medium, SemiExpanded SemiBold; SIL OFL, license text in `assets/fonts/OFL.txt`). Everything else comes from Windows: `Segoe UI` is loaded lazily from `%WINDIR%\Fonts` via pure-Rust `ab_glyph` as the per-glyph fallback for scripts Archivo does not cover. No other font is bundled (never megabytes of TTF in the binary).
+- **Minimal embedded fonts:** Argus Snap embeds exactly one typeface family, the K·A·R·E·L·I suite **Archivo**, as a ~141 KB Latin subset (3 × ~47 KB TTF: Regular, Medium, SemiExpanded SemiBold; SIL OFL, license text in `assets/fonts/OFL.txt`). Everything else comes from Windows: `Segoe UI` is loaded lazily from `%WINDIR%\Fonts` via pure-Rust `ab_glyph` as the per-glyph fallback for scripts Archivo does not cover. No other font is bundled (never megabytes of TTF in the binary).
 - **Distribution:**
-  - Portable single-file `kapix-x64.exe` (`< 2.5 MB`) & `kapix-arm64.exe`
+  - Portable single-file `argus.exe` (`< 2.5 MB`) & `argus-arm64.exe`
   - **Winget** (`winget install ...`) and **Scoop** manifests for 1-command install.
 
 ---
@@ -344,10 +345,10 @@ panic = "abort"        # Remove unwinding tables (~150-300 KB saved)
 ## 10. Phased Delivery Roadmap & Acceptance Criteria
 
 ### Milestone 1: Instant Capture Core (Weeks 1–2)
-- Cargo workspace scaffold (`kapix-core`, `kapix-win`, `kapix-ui`, `kapix-app`) with CI size & pure-Rust checks.
+- Cargo workspace scaffold (`argus-core`, `argus-win`, `argus-ui`, `argus-app`) with CI size & pure-Rust checks.
 - System tray app + Win32 global hotkey daemon (`≤ 8 MB` idle RAM).
 - DXGI Desktop Duplication capture + GDI `BitBlt` fallback + Per-Monitor DPI v2 manifest.
-- Pure-Rust `softbuffer` full-virtual-desktop frozen overlay, drag-to-select, magnifier loupe, HEX color copy, and instant clipboard copy (`arboard`).
+- Pure-Rust full-virtual-desktop frozen overlay, drag-to-select, magnifier loupe, HEX color copy, and instant clipboard copy.
 - **Exit Gate:** `≤ 50 ms` hotkey-to-overlay latency; binary `≤ 2.0 MB`.
 
 ### Milestone 2: Minimal Annotation & Window Snap (Weeks 3–4)
@@ -371,10 +372,10 @@ panic = "abort"        # Remove unwinding tables (~150-300 KB saved)
 ## 11. Verification & QA Plan
 
 1. **Automated CI Gates:**
-   - Binary size check (`kapix.exe <= 4,194,304 bytes`, warn above `2,621,440 bytes`).
+   - Binary size check (`argus.exe <= 4,194,304 bytes`, warn above `2,621,440 bytes`).
    - Dependency audit ensuring 100% Rust FE + BE (no webviews, no CMake/C++ UI toolkits, no bundled ML weights).
-   - Unit tests in `kapix-core` for virtual desktop coordinate math, filename templating, undo/redo stack, and destructive pixelation verification (asserting original pixel hashes are unrecoverable).
-   - Integration tests in `kapix-win` for `Windows.Media.Ocr` on synthetic text bitmaps (Windows GitHub Actions runner).
+   - Unit tests in `argus-core` for virtual desktop coordinate math, filename templating, undo/redo stack, and destructive pixelation verification (asserting original pixel hashes are unrecoverable).
+   - Integration tests in `argus-win` for `Windows.Media.Ocr` on synthetic text bitmaps (Windows GitHub Actions runner).
 2. **Manual Hardware Matrix:**
    - Single 1080p SDR (100% scaling)
    - Dual mixed-DPI (Laptop 150% + External 4K 100%, secondary monitor positioned left/negative X)
@@ -387,5 +388,5 @@ panic = "abort"        # Remove unwinding tables (~150-300 KB saved)
 ## 12. Open Questions for Sign-Off
 
 1. **Pure-Rust Frontend Crate Choice:** Proceed with the recommended **`softbuffer` + `tiny-skia` + `ab_glyph`** (smallest binary `< 2.5 MB`, `< 15 ms` overlay open) or prefer pure-Rust **`egui`** if you want a richer built-in GUI settings window in v1?
-2. **`PrintScreen` Key Takeover:** Should Kapix keep `Ctrl+Shift+S` as default and leave `PrintScreen` opt-in, or offer a first-run prompt to claim `PrintScreen`?
+2. **`PrintScreen` Key Takeover:** Should Argus Snap keep `Ctrl+Shift+S` as default and leave `PrintScreen` opt-in, or offer a first-run prompt to claim `PrintScreen`?
 3. **Default Release Action:** Should releasing the mouse after dragging default to **Quick-Annotate** (toolbar shown, `Enter`/`Ctrl+C` to copy) or **Instant-Copy** (copied immediately on mouse-up, hold `Alt` to annotate)?

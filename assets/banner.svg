@@ -1,35 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="Kapix: instant screenshot, annotation and OCR">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="Argus Snap: instant screenshot, annotation and OCR">
   <defs><filter id="grain" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="4" result="noise"/><feColorMatrix in="noise" type="matrix" values="0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0 0 0 0 1" result="grey"/><feComponentTransfer in="grey" result="mask"><feFuncR type="linear" slope="0.883" intercept="0.443"/><feFuncG type="linear" slope="0.883" intercept="0.443"/><feFuncB type="linear" slope="0.883" intercept="0.443"/></feComponentTransfer><feComposite in="SourceGraphic" in2="mask" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/></filter></defs>
   <rect width="1280" height="320" rx="24" fill="#141414"/>
-  <rect x="287" y="77.5" width="165" height="165" rx="37.125" fill="#222222"/>
-  <g transform="translate(281.5 72) scale(0.171875)" stroke="#4a4a4a" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <!-- 165x165 Argus icon tile (centered horizontally with the ARGUS / SNAP lockup) -->
+  <rect x="279" y="77.5" width="165" height="165" rx="37.125" fill="#222222"/>
+  <g transform="translate(273.5 72) scale(0.171875)" stroke="#4a4a4a" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <path d="M150 290 V200 A50 50 0 0 1 200 150 H290"/>
     <path d="M734 150 H824 A50 50 0 0 1 874 200 V290"/>
     <path d="M874 734 V824 A50 50 0 0 1 824 874 H734"/>
     <path d="M290 874 H200 A50 50 0 0 1 150 824 V734"/>
   </g>
   <g filter="url(#grain)">
-    <g transform="translate(281.5 72) scale(0.171875)" stroke="#ffffff" stroke-width="72" stroke-linecap="round">
-      <line x1="327.4" y1="268.0" x2="327.4" y2="756.0"/>
-      <line x1="497.2" y1="445.4" x2="688.6" y2="268.0"/>
-      <line x1="497.2" y1="578.6" x2="688.6" y2="756.0"/>
+    <!-- Split geometric A inside tile -->
+    <g transform="translate(273.5 72) scale(0.171875)" stroke="#ffffff" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <polyline points="302,756 512,268 722,756"/>
     </g>
-    <g transform="translate(523 104) scale(1.12)" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none">
-      <line x1="0.0" y1="0.0" x2="0.0" y2="100.0"/>
-      <line x1="24.1" y1="41.3" x2="74.0" y2="0.0"/>
-      <line x1="24.1" y1="58.7" x2="74.0" y2="100.0"/>
-      <polyline points="110,100 149,0 188,100"/>
-      <path d="M224 100 V0 H251 A27 27 0 0 1 251 54 H224"/>
-      <line x1="318" y1="0" x2="318" y2="100"/>
-      <path d="M354 0 420 100M420 0 354 100"/>
+    <!-- Primary stroked geometric uppercase wordmark: ARGUS (height 100, stroke-width 10) -->
+    <g transform="translate(508 87)" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <!-- A (0..78) -->
+      <polyline points="0,100 39,0 78,100"/>
+      <!-- R (114..174) -->
+      <path d="M114 100 V0 H141 A27 27 0 0 1 141 54 H114"/>
+      <line x1="145" y1="54" x2="174" y2="100"/>
+      <!-- G (210..282) -->
+      <path d="M277.2 18 A36 36 0 0 0 210 36 V64 A36 36 0 0 0 282 64 V52 H250"/>
+      <!-- U (318..388) -->
+      <path d="M318 0 V65 A35 35 0 0 0 388 65 V0"/>
+      <!-- S (424..488) -->
+      <path d="M485.1 13.3 A25 25 0 0 0 463 0 H449 A25 25 0 0 0 449 50 H463 A25 25 0 0 1 463 100 H449 A25 25 0 0 1 426.9 86.7"/>
     </g>
   </g>
-  <g transform="translate(281.5 72) scale(0.171875)" stroke="#e8262d" stroke-width="32" stroke-linecap="round">
-    <line x1="425.4" y1="456" x2="425.4" y2="568"/>
-    <line x1="397.4" y1="512" x2="453.4" y2="512"/>
+  <!-- Red capture crosshair inside tile A -->
+  <g transform="translate(273.5 72) scale(0.171875)" stroke="#e8262d" stroke-width="36" stroke-linecap="round">
+    <line x1="512" y1="544" x2="512" y2="656"/>
+    <line x1="456" y1="600" x2="568" y2="600"/>
   </g>
-  <g transform="translate(523 104) scale(1.12)" stroke="#e8262d" stroke-width="4" stroke-linecap="round">
-    <line x1="13.6" y1="44" x2="13.6" y2="56"/>
-    <line x1="8.6" y1="50" x2="18.6" y2="50"/>
+  <!-- Miniature red capture crosshair inside wordmark A -->
+  <g transform="translate(508 87)" stroke="#e8262d" stroke-width="4.5" stroke-linecap="round">
+    <line x1="39" y1="60.5" x2="39" y2="75.5"/>
+    <line x1="31.5" y1="68" x2="46.5" y2="68"/>
+  </g>
+  <!-- Lighter tracked editorial subtitle: SNAP (height 22, stroke-width 3.2, warm muted neutral) -->
+  <g transform="translate(508 217)" stroke="#9a9994" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- S (0..14) -->
+    <path d="M13.4 2.9 A5.5 5.5 0 0 0 8.5 0 H5.5 A5.5 5.5 0 0 0 5.5 11 H8.5 A5.5 5.5 0 0 1 8.5 22 H5.5 A5.5 5.5 0 0 1 0.6 19.1"/>
+    <!-- N (40..56) -->
+    <polyline points="40,22 40,0 56,22 56,0"/>
+    <!-- A (82..99) -->
+    <polyline points="82,22 90.5,0 99,22"/>
+    <line x1="85.2" y1="14.5" x2="95.8" y2="14.5"/>
+    <!-- P (125..139) -->
+    <path d="M125 22 V0 H132.5 A6 6 0 0 1 132.5 12 H125"/>
   </g>
 </svg>

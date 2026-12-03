@@ -8,7 +8,7 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  # PRD §11 binary size gates for kapix.exe.
+  # PRD §11 binary size gates for argus.exe.
   SIZE_HARD_CAP: 4194304
   SIZE_WARN: 2621440
 
@@ -29,7 +29,7 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Test (includes kapix-win WinRT/WIC/clipboard tests)
+      - name: Test (includes argus-win WinRT/WIC/clipboard tests)
         run: cargo test --workspace
 
       - name: Pure-Rust dependency check (no cc / cmake / webview)
@@ -41,20 +41,20 @@ jobs:
           echo "OK: $(echo "$tree" | sort -u | wc -l) crates, all pure Rust"
 
       - name: Build release
-        run: cargo build --release -p kapix-app
+        run: cargo build --release -p argus-app
 
       - name: Binary size gate
         shell: bash
         run: |
-          size=$(stat -c %s target/release/kapix.exe)
-          echo "kapix.exe: $size bytes ($(awk "BEGIN{printf \"%.2f\", $size/1048576}") MiB)" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$size" -gt "$SIZE_HARD_CAP" ]; then echo "::error::kapix.exe exceeds the 4 MiB hard cap"; exit 1; fi
-          if [ "$size" -gt "$SIZE_WARN" ]; then echo "::warning::kapix.exe is above the 2.5 MiB target"; fi
+          size=$(stat -c %s target/release/argus.exe)
+          echo "argus.exe: $size bytes ($(awk "BEGIN{printf \"%.2f\", $size/1048576}") MiB)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt "$SIZE_HARD_CAP" ]; then echo "::error::argus.exe exceeds the 4 MiB hard cap"; exit 1; fi
+          if [ "$size" -gt "$SIZE_WARN" ]; then echo "::warning::argus.exe is above the 2.5 MiB target"; fi
 
       - name: Smoke test (CLI capture on the runner desktop)
         shell: pwsh
         run: |
-          $exe = "target/release/kapix.exe"
+          $exe = "target/release/argus.exe"
           $v = Start-Process $exe -ArgumentList "--version" -Wait -PassThru
           if ($v.ExitCode -ne 0) { throw "--version exited $($v.ExitCode)" }
           $q = Start-Process $exe -ArgumentList "quit" -Wait -PassThru
@@ -79,19 +79,19 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           $release = (Resolve-Path target/release).Path
-          & $iscc /Q "/DAppVersion=$ver" "/DSourceDir=$release" "/DOutputDir=$release" packaging/windows/kapix.iss
+          & $iscc /Q "/DAppVersion=$ver" "/DSourceDir=$release" "/DOutputDir=$release" packaging/windows/argus.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-Item target/release/kapix-*-windows-x64-setup.exe | ForEach-Object {
+          Get-Item target/release/argus-*-windows-x64-setup.exe | ForEach-Object {
             "installer: $($_.Name) ($($_.Length) bytes)" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
           }
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: kapix-windows-x64
+          name: argus-windows-x64
           path: |
-            target/release/kapix-*-windows-x64-setup.exe
-            target/release/kapix.exe
+            target/release/argus-*-windows-x64-setup.exe
+            target/release/argus.exe
             smoke*.png
           if-no-files-found: ignore
 
@@ -122,15 +122,15 @@ jobs:
           echo "OK: $(echo "$tree" | sort -u | wc -l) crates, all pure Rust"
 
       - name: Build release
-        run: cargo build --release -p kapix-app
+        run: cargo build --release -p argus-app
 
       - name: Binary size & dynamic library gate
         run: |
-          size=$(stat -c %s target/release/kapix)
-          echo "kapix (linux): $size bytes ($(awk "BEGIN{printf \"%.2f\", $size/1048576}") MiB)" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$size" -gt "$SIZE_HARD_CAP" ]; then echo "::error::kapix exceeds the 4 MiB hard cap"; exit 1; fi
-          if [ "$size" -gt "$SIZE_WARN" ]; then echo "::warning::kapix is above the 2.5 MiB target"; fi
-          libs=$(ldd target/release/kapix)
+          size=$(stat -c %s target/release/argus)
+          echo "argus (linux): $size bytes ($(awk "BEGIN{printf \"%.2f\", $size/1048576}") MiB)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt "$SIZE_HARD_CAP" ]; then echo "::error::argus exceeds the 4 MiB hard cap"; exit 1; fi
+          if [ "$size" -gt "$SIZE_WARN" ]; then echo "::warning::argus is above the 2.5 MiB target"; fi
+          libs=$(ldd target/release/argus)
           echo "$libs"
           if echo "$libs" | grep -Ei 'libwayland|libX11|libgtk|libQt|libfontconfig'; then
             echo "::error::Unexpected GUI shared library dependency"; exit 1
@@ -138,21 +138,21 @@ jobs:
 
       - name: Smoke test CLI & install script syntax
         run: |
-          ./target/release/kapix --version
-          ./target/release/kapix --help > /dev/null
+          ./target/release/argus --version
+          ./target/release/argus --help > /dev/null
           bash -n packaging/linux/install.sh
 
       - name: Render UI snapshots
-        run: cargo run --release -p kapix-ui --example snapshots
+        run: cargo run --release -p argus-ui --example snapshots
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: kapix-linux-x64
+          name: argus-linux-x64
           path: |
-            target/release/kapix
-            packaging/linux/kapix.desktop
+            target/release/argus
+            packaging/linux/argus.desktop
             packaging/linux/install.sh
-            packaging/niri/kapix.kdl
+            packaging/niri/argus.kdl
             snapshots-out/
           if-no-files-found: ignore
