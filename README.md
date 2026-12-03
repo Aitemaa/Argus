@@ -25,7 +25,7 @@
 **Argus Snap** *(formerly Kapix)* is an instant screenshot, annotation & OCR tool for Windows and Linux (Wayland) — 100% pure Rust, one binary (`argus`), no runtime.
 
 Named after *Argus Panoptes*, the hundred-eyed watchman — **A** in the **K · A · R · E · L · I** suite of lightweight native Rust tools sharing the same warm neutral tokens, Archivo typeface, and single red accent, with light/dark following the system theme:
-[**K**lio Pad](https://github.com/Aitemaa/Kadex) · **A**rgus Snap · [**R**hea Reel](https://github.com/Aitemaa/Karec) · [**E**nki Darkroom](https://github.com/Aitemaa/Kalab) · [**L**yra Audio](https://github.com/Aitemaa/Kavox) · [**I**ris Loupe](https://github.com/Aitemaa/Kalux).
+[**K**lio Pad](https://github.com/Aitemaa/Klio) · **A**rgus Snap · [**R**hea Reel](https://github.com/Aitemaa/Rhea) · [**E**nki Darkroom](https://github.com/Aitemaa/Enki) · [**L**yra Audio](https://github.com/Aitemaa/Lyra) · [**I**ris Loupe](https://github.com/Aitemaa/Iris).
 
 - Hotkey → frozen overlay, drag, copy. Snaps to windows, magnifier loupe with HEX sampler.
 - Annotate without menus: arrow, rectangle, pen, highlighter, text, irreversible pixelate, step badges, floating pin windows.
@@ -127,7 +127,7 @@ Optional runtime helpers (all degrade gracefully when absent):
 
 ### Windows
 
-Download `argus-<version>-windows-x64-setup.exe` from the [Releases](https://github.com/Aitemaa/Kapix/releases) page and run it. No admin rights are needed: it installs for your user into `%LOCALAPPDATA%\Programs\Argus` (choose "for all users" on the first page to install into Program Files instead). It adds:
+Download `argus-<version>-windows-x64-setup.exe` from the [Releases](https://github.com/Aitemaa/Argus/releases) page and run it. No admin rights are needed: it installs for your user into `%LOCALAPPDATA%\Programs\Argus` (choose "for all users" on the first page to install into Program Files instead). It adds:
 
 - a Start menu entry, so **Argus Snap** shows up in Windows search and `Win+R` (`argus`)
 - optional: a desktop shortcut and starting at sign-in (keeps `Ctrl+Shift+S` / `Ctrl+Shift+O` hotkeys ready)

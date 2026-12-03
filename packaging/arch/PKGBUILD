@@ -1,10 +1,10 @@
-# Maintainer: Ignatius Karel <https://github.com/Aitemaa/Kapix>
+# Maintainer: Ignatius Karel <https://github.com/Aitemaa/Argus>
 pkgname=argus
 pkgver=0.1.3
 pkgrel=1
 pkgdesc="Argus Snap — instant native pure-Rust screenshot, annotation & OCR tool for Wayland/Niri"
 arch=('x86_64')
-url="https://github.com/Aitemaa/Kapix"
+url="https://github.com/Aitemaa/Argus"
 license=('MIT')
 depends=('glibc' 'gcc-libs')
 optdepends=(

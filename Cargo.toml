@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.88"
 publish = false
 license = "MIT"
-repository = "https://github.com/Aitemaa/Kapix"
+repository = "https://github.com/Aitemaa/Argus"
 
 [workspace.dependencies]
 argus-core = { path = "crates/argus-core" }
