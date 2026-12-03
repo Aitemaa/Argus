@@ -1,0 +1,13 @@
+[package]
+name = "argus-ui"
+description = "Platform-independent pure-Rust frontend for Argus Snap: overlay state machine and CPU rendering."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+argus-core.workspace = true
+tiny-skia.workspace = true
+ab_glyph.workspace = true

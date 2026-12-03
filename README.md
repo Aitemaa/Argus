@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Kapix: instant screenshot, annotation and OCR" width="100%">
+  <img src="assets/banner.svg" alt="Argus Snap: instant screenshot, annotation and OCR" width="100%">
 </p>
 
 <p align="center">
@@ -22,10 +22,10 @@
 
 ---
 
-Instant screenshot, annotation & OCR tool for Windows and Linux (Wayland) — 100% pure Rust, one binary, no runtime.
+**Argus Snap** *(formerly Kapix)* is an instant screenshot, annotation & OCR tool for Windows and Linux (Wayland) — 100% pure Rust, one binary (`argus`), no runtime.
 
-Kapix = **Ka**rel + **pix** (pixels). Same family as Kavox and Kadex: the same tokens, Archivo
-typeface and one red accent, with light/dark following the system theme.
+Named after *Argus Panoptes*, the hundred-eyed watchman — **A** in the **K · A · R · E · L · I** suite of lightweight native Rust tools sharing the same warm neutral tokens, Archivo typeface, and single red accent, with light/dark following the system theme:
+[**K**lio Pad](https://github.com/Aitemaa/Kadex) · **A**rgus Snap · [**R**hea Reel](https://github.com/Aitemaa/Karec) · [**E**nki Darkroom](https://github.com/Aitemaa/Kalab) · [**L**yra Audio](https://github.com/Aitemaa/Kavox) · [**I**ris Loupe](https://github.com/Aitemaa/Kalux).
 
 - Hotkey → frozen overlay, drag, copy. Snaps to windows, magnifier loupe with HEX sampler.
 - Annotate without menus: arrow, rectangle, pen, highlighter, text, irreversible pixelate, step badges, floating pin windows.
@@ -37,7 +37,7 @@ Full requirements: [docs/PRD.md](docs/PRD.md).
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/annotate-dark.png" alt="Kapix overlay in dark theme: a selection annotated with steps, arrow, rectangle, highlighter, pen and a pixelated API token, with the floating toolbar below" width="100%">
+  <img src="docs/screenshots/annotate-dark.png" alt="Argus Snap overlay in dark theme: a selection annotated with steps, arrow, rectangle, highlighter, pen and a pixelated API token, with the floating toolbar below" width="100%">
 </p>
 
 <table>
@@ -56,49 +56,49 @@ Full requirements: [docs/PRD.md](docs/PRD.md).
   <img src="docs/screenshots/toolbar-light.png" alt="Annotation toolbar, light, rectangle tool active" width="49%">
 </p>
 
-<sub>Rendered by Kapix's own UI code (<code>cargo run --release -p kapix-ui --example snapshots</code>) over a synthetic desktop.</sub>
+<sub>Rendered by Argus Snap's own UI code (<code>cargo run --release -p argus-ui --example snapshots</code>) over a synthetic desktop.</sub>
 
 ## Hotkeys
 
-On Windows, Kapix registers these global hotkeys from the tray daemon. On Linux (Wayland), bind the
-CLI subcommands in your compositor (ready-to-paste Niri config in [`packaging/niri/kapix.kdl`](packaging/niri/kapix.kdl)):
+On Windows, Argus registers these global hotkeys from the tray daemon. On Linux (Wayland), bind the
+CLI subcommands in your compositor (ready-to-paste Niri config in [`packaging/niri/argus.kdl`](packaging/niri/argus.kdl)):
 
 | Default | Action | Linux compositor command |
 | :--- | :--- | :--- |
-| `Ctrl+Shift+S` | Region capture (overlay) | `kapix capture --mode region --copy` |
-| `Ctrl+Shift+O` | OCR a region → text on clipboard | `kapix capture --mode ocr --copy` |
-| `Ctrl+Shift+F` | Capture the monitor under the cursor | `kapix capture --mode fullscreen --copy` |
-| `Ctrl+Shift+A` | Capture the active window | `kapix capture --mode window --copy` |
+| `Ctrl+Shift+S` | Region capture (overlay) | `argus capture --mode region --copy` |
+| `Ctrl+Shift+O` | OCR a region → text on clipboard | `argus capture --mode ocr --copy` |
+| `Ctrl+Shift+F` | Capture the monitor under the cursor | `argus capture --mode fullscreen --copy` |
+| `Ctrl+Shift+A` | Capture the active window | `argus capture --mode window --copy` |
 
 Inside the overlay: `Enter`/`Ctrl+C` copy · `Ctrl+S` save · `O` OCR · `Ctrl+P` pin · `C` copy HEX ·
 `A R P H T B N` tools · `1`–`6` colors · wheel = size · `F` fill/backing · `Ctrl+Z`/`Ctrl+Y` ·
 arrows nudge (`Shift` ×10) · `Esc`/right-click cancel.
 
-Config lives at `%APPDATA%\Kapix\config.toml` on Windows and `${XDG_CONFIG_HOME:-~/.config}/kapix/config.toml` on Linux
+Config lives at `%APPDATA%\Argus\config.toml` on Windows and `${XDG_CONFIG_HOME:-~/.config}/argus/config.toml` on Linux
 (reloaded automatically on every capture).
 
 ## CLI
 
 ```
-kapix                                  # Windows: tray daemon · Linux: interactive region capture
-kapix capture --mode region --copy
-kapix capture --mode ocr --stdout
-kapix capture --mode window --out shot.png
-kapix capture --mode fullscreen [--gdi] --out shot.jpg
-kapix quit                             # Windows: stop the running tray daemon
+argus                                  # Windows: tray daemon · Linux: interactive region capture
+argus capture --mode region --copy
+argus capture --mode ocr --stdout
+argus capture --mode window --out shot.png
+argus capture --mode fullscreen [--gdi] --out shot.jpg
+argus quit                             # Windows: stop the running tray daemon
 ```
 
 ## Workspace
 
 | Crate | Layer | Contents |
 | :--- | :--- | :--- |
-| `kapix-core` | backend, pure Rust | geometry, BGRA images + PNG, pixelate, annotation model + undo, config, hotkeys, templates |
-| `kapix-win` | backend, Windows | DXGI Desktop Duplication (+HDR) with GDI fallback, window snap, clipboard (`CF_DIBV5` + `PNG`), WinRT OCR, WIC JPEG, dialogs, registry |
-| `kapix-linux` | backend, Linux | pure-Rust Wayland screencopy (`zwlr_screencopy_manager_v1`), `memfd` SHM swapchain, Niri/Hyprland/Sway window snap, `wl-copy` clipboard, `tesseract` OCR, `jpeg-encoder`, XDG paths, TZif local time |
-| `kapix-ui` | frontend, pure Rust | overlay state machine, `tiny-skia` renderer (shared by preview and export), loupe, toolbar, toasts |
-| `kapix-app` | entrypoint | Win32 tray daemon + hosts (overlay, toast, pin), Wayland `zwlr_layer_shell_v1` overlay + `xdg_shell` pin host, CLI |
+| `argus-core` | backend, pure Rust | geometry, BGRA images + PNG, pixelate, annotation model + undo, config, hotkeys, templates |
+| `argus-win` | backend, Windows | DXGI Desktop Duplication (+HDR) with GDI fallback, window snap, clipboard (`CF_DIBV5` + `PNG`), WinRT OCR, WIC JPEG, dialogs, registry |
+| `argus-linux` | backend, Linux | pure-Rust Wayland screencopy (`zwlr_screencopy_manager_v1`), `memfd` SHM swapchain, Niri/Hyprland/Sway window snap, `wl-copy` clipboard, `tesseract` OCR, `jpeg-encoder`, XDG paths, TZif local time |
+| `argus-ui` | frontend, pure Rust | overlay state machine, `tiny-skia` renderer (shared by preview and export), loupe, toolbar, toasts |
+| `argus-app` | entrypoint | Win32 tray daemon + hosts (overlay, toast, pin), Wayland `zwlr_layer_shell_v1` overlay + `xdg_shell` pin host, CLI |
 
-`kapix-core` and `kapix-ui` are platform-independent: `cargo run --release -p kapix-ui --example snapshots` writes PNGs
+`argus-core` and `argus-ui` are platform-independent: `cargo run --release -p argus-ui --example snapshots` writes PNGs
 to `snapshots-out/`, and `--example bench_paint` measures 4K repaint times.
 
 ## Building & Installing
@@ -117,48 +117,48 @@ No C compiler or system GUI `-dev` libraries are required — only a Rust toolch
 ```
 
 Or build an Arch Linux package with `makepkg -si` inside [`packaging/arch/`](packaging/arch/PKGBUILD).
-For Niri, paste the floating pin window rule and keybinds from [`packaging/niri/kapix.kdl`](packaging/niri/kapix.kdl) into `~/.config/niri/config.kdl`.
+For Niri, paste the floating pin window rule and keybinds from [`packaging/niri/argus.kdl`](packaging/niri/argus.kdl) into `~/.config/niri/config.kdl`.
 
 Optional runtime helpers (all degrade gracefully when absent):
 - `wl-clipboard` (`wl-copy`) — clipboard copy
 - `tesseract` (`+ tesseract-data-eng`) — offline OCR
 - `libnotify` (`notify-send`) — capture notifications
-- `zenity` or `kdialog` — interactive Save As dialog (falls back to saving directly into `~/Pictures/Kapix`)
+- `zenity` or `kdialog` — interactive Save As dialog (falls back to saving directly into `~/Pictures/Argus`)
 
 ### Windows
 
-Download `kapix-<version>-windows-x64-setup.exe` from the [Releases](https://github.com/Aitemaa/Kapix/releases) page and run it. No admin rights are needed: it installs for your user into `%LOCALAPPDATA%\Programs\Kapix` (choose "for all users" on the first page to install into Program Files instead). It adds:
+Download `argus-<version>-windows-x64-setup.exe` from the [Releases](https://github.com/Aitemaa/Kapix/releases) page and run it. No admin rights are needed: it installs for your user into `%LOCALAPPDATA%\Programs\Argus` (choose "for all users" on the first page to install into Program Files instead). It adds:
 
-- a Start menu entry, so **Kapix** shows up in Windows search and `Win+R` (`kapix`)
+- a Start menu entry, so **Argus Snap** shows up in Windows search and `Win+R` (`argus`)
 - optional: a desktop shortcut and starting at sign-in (keeps `Ctrl+Shift+S` / `Ctrl+Shift+O` hotkeys ready)
-- an uninstaller in **Settings → Apps**. Uninstalling never deletes your config in `%APPDATA%\Kapix` or your saved screenshots.
+- an uninstaller in **Settings → Apps**. Uninstalling never deletes your config in `%APPDATA%\Argus` or your saved screenshots.
 
-A portable zip (`kapix-<version>-windows-x64.zip`) and standalone `kapix.exe` / `kapix-arm64.exe` are attached to each release as well. To build from source:
+A portable zip (`argus-<version>-windows-x64.zip`) and standalone `argus.exe` / `argus-arm64.exe` are attached to each release as well. To build from source:
 
 ```
-cargo build --release -p kapix-app          # on Windows → target/release/kapix.exe
+cargo build --release -p argus-app          # on Windows → target/release/argus.exe
 ```
 
 To build the Inno Setup 6 installer locally on Windows:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.1 /DSourceDir="$PWD\target\release" /DOutputDir="$PWD\target\release" packaging\windows\kapix.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.3 /DSourceDir="$PWD\target\release" /DOutputDir="$PWD\target\release" packaging\windows\argus.iss
 ```
 
-Cross-compiling from Linux: `cargo xwin build --release -p kapix-app --target x86_64-pc-windows-msvc`
+Cross-compiling from Linux: `cargo xwin build --release -p argus-app --target x86_64-pc-windows-msvc`
 (needs `cargo install cargo-xwin`, `clang`, `lld`).
 
 CI (`.github/workflows/ci.yml`) runs fmt, clippy, all tests on Windows and Linux, a pure-Rust dependency
 check, the PRD size gate (warn > 2.5 MiB, fail > 4 MiB), `ldd` check on Linux, CLI capture smoke tests,
-and builds the Windows installer. Tagging `vX.Y.Z` builds `kapix-<ver>-windows-x64-setup.exe`,
-`kapix-<ver>-windows-x64.zip`, `kapix.exe`, `kapix-arm64.exe`, and `kapix-<ver>-linux-x64.tar.gz` with
+and builds the Windows installer. Tagging `vX.Y.Z` builds `argus-<ver>-windows-x64-setup.exe`,
+`argus-<ver>-windows-x64.zip`, `argus.exe`, `argus-arm64.exe`, and `argus-<ver>-linux-x64.tar.gz` with
 SHA-256 sums into a draft release.
 
 ## Deviations from the PRD
 
 - **No `arboard`:** clipboard is written directly with Win32 (`CF_DIBV5` + `PNG`) on Windows and via `wl-copy` on Linux without arboard's `image` dependency.
 - **No `softbuffer` / `winit`:** buffers are blitted directly with `SetDIBitsToDevice` on Windows and pure-Rust `wayrs-client` + `memfd` SHM on Linux — zero C FFI or GUI toolkit dependencies.
-- **`tiny-skia` and `kapix-ui` compile at `opt-level = 3`** (rest is `z`): ~4× faster 4K repaints
+- **`tiny-skia` and `argus-ui` compile at `opt-level = 3`** (rest is `z`): ~4× faster 4K repaints
   for ~160 KB.
 
 ## Status

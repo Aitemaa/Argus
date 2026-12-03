@@ -1,0 +1,16 @@
+// Argus Snap — Niri window rules & recommended keybinds
+// Paste into ~/.config/niri/config.kdl
+
+window-rule {
+    match app-id=r#"^argus\.pin$"#
+    open-floating true
+    draw-border-with-background false
+}
+
+// Recommended keybinds (add inside your `binds { ... }` block):
+// binds {
+//     Mod+Shift+S { spawn "argus"; }
+//     Mod+Shift+O { spawn "argus" "capture" "--mode" "ocr"; }
+//     Print       { spawn "argus" "capture" "--mode" "fullscreen"; }
+//     Alt+Print   { spawn "argus" "capture" "--mode" "window"; }
+// }

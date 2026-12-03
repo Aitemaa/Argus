@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Argus Snap
+GenericName=Screenshot & Annotation Tool
+Comment=Instant native pure-Rust screenshot, annotation and OCR
+Exec=argus
+Icon=argus
+Terminal=false
+Categories=Graphics;Utility;
+StartupNotify=false
+StartupWMClass=argus
+Actions=region;ocr;fullscreen;
+
+[Desktop Action region]
+Name=Capture Region
+Exec=argus capture --mode region
+
+[Desktop Action ocr]
+Name=Capture Text (OCR)
+Exec=argus capture --mode ocr
+
+[Desktop Action fullscreen]
+Name=Capture Fullscreen
+Exec=argus capture --mode fullscreen
