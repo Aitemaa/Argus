@@ -142,7 +142,7 @@ cargo build --release -p argus-app          # on Windows → target/release/argu
 To build the Inno Setup 6 installer locally on Windows:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.3 /DSourceDir="$PWD\target\release" /DOutputDir="$PWD\target\release" packaging\windows\argus.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.4 /DSourceDir="$PWD\target\release" /DOutputDir="$PWD\target\release" packaging\windows\argus.iss
 ```
 
 Cross-compiling from Linux: `cargo xwin build --release -p argus-app --target x86_64-pc-windows-msvc`
