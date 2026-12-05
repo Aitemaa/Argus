@@ -17,11 +17,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{PCWSTR, w};
 
-use argus_core::{Image, ocr_text};
+use argus_core::{Hotkey, HotkeySlot, HotkeysConfig, Image, ocr_text};
 use argus_ui::{Outcome, OverlayMode};
 
 use super::overlay_host::{self, Sink};
-use super::{actions, settings, winutil, with};
+use super::{actions, daemon, hotkey_dialog, settings, winutil, with};
 
 pub const HELP: &str = "\
 Argus Snap - instant screenshot, annotation and OCR tool
@@ -29,6 +29,11 @@ Argus Snap - instant screenshot, annotation and OCR tool
 USAGE:
     argus                         start the tray daemon (a second launch starts a region capture)
     argus capture [OPTIONS]       one-shot capture, no daemon needed
+    argus hotkeys                 open the interactive hotkeys editor
+    argus hotkeys list            print configured hotkeys
+    argus hotkeys set <ACTION> <KEY>
+                                  change a hotkey (region|ocr|fullscreen|window)
+    argus hotkeys reset           restore default hotkeys
     argus quit                    stop the running tray daemon
     argus --help | --version
 
@@ -58,12 +63,20 @@ pub struct Opts {
     gdi: bool,
 }
 
+pub enum HotkeyCmd {
+    Dialog,
+    List,
+    Set(HotkeySlot, String),
+    Reset,
+}
+
 pub enum Cmd {
     Daemon,
     Quit,
     Help,
     Version,
     Capture(Opts),
+    Hotkeys(HotkeyCmd),
 }
 
 pub fn parse(args: &[String]) -> Result<Cmd, String> {
@@ -74,6 +87,7 @@ pub fn parse(args: &[String]) -> Result<Cmd, String> {
         "--help" | "-h" | "help" => Ok(Cmd::Help),
         "--version" | "-V" => Ok(Cmd::Version),
         "quit" => Ok(Cmd::Quit),
+        "hotkeys" | "hotkey" => parse_hotkeys(&args[1..]),
         "capture" => {
             let mut o = Opts {
                 mode: Mode::Region,
@@ -279,6 +293,85 @@ fn emit(o: &Opts, r: Res) -> Result<i32, String> {
                 argus_win::clipboard::set_text(owner, &t).map_err(|e| e.to_string())?;
             }
             Ok(0)
+        }
+    }
+}
+
+fn parse_hotkeys(args: &[String]) -> Result<Cmd, String> {
+    let Some(sub) = args.first() else {
+        return Ok(Cmd::Hotkeys(HotkeyCmd::Dialog));
+    };
+    match sub.as_str() {
+        "--help" | "-h" | "help" => Ok(Cmd::Help),
+        "list" | "--list" => Ok(Cmd::Hotkeys(HotkeyCmd::List)),
+        "reset" | "--reset" => Ok(Cmd::Hotkeys(HotkeyCmd::Reset)),
+        "set" => {
+            let slot_name = args
+                .get(1)
+                .ok_or("usage: argus hotkeys set <region|ocr|fullscreen|window> <KEY>")?;
+            let key_str = args
+                .get(2)
+                .ok_or("usage: argus hotkeys set <region|ocr|fullscreen|window> <KEY>")?;
+            if args.len() > 3 {
+                return Err(format!("unexpected argument '{}'", args[3]));
+            }
+            let slot = HotkeySlot::from_name(slot_name).ok_or_else(|| {
+                format!(
+                    "unknown hotkey action '{slot_name}' (expected region, ocr, fullscreen, or window)"
+                )
+            })?;
+            let hk = Hotkey::parse(key_str).map_err(|e| e.to_string())?;
+            Ok(Cmd::Hotkeys(HotkeyCmd::Set(slot, hk.display())))
+        }
+        other => Err(format!("unknown hotkeys subcommand '{other}'")),
+    }
+}
+
+pub fn run_hotkeys(cmd: HotkeyCmd) -> i32 {
+    match cmd {
+        HotkeyCmd::Dialog => {
+            if daemon::notify_open_hotkeys() {
+                return 0;
+            }
+            daemon::register_classes();
+            with(|a| a.cfg = settings::load_quiet());
+            hotkey_dialog::open(None);
+            super::pump();
+            0
+        }
+        HotkeyCmd::List => {
+            let cfg = settings::load_quiet();
+            let mut out = String::new();
+            for slot in HotkeySlot::ALL {
+                out.push_str(&format!("{:<14} {}\n", slot.key(), cfg.hotkeys.get(slot)));
+            }
+            print(&out)
+        }
+        HotkeyCmd::Set(slot, canonical) => {
+            attach_console();
+            let mut cfg = settings::load_quiet();
+            cfg.hotkeys.set(slot, &canonical);
+            let (_, conflict) = cfg.hotkeys.conflicts();
+            if let Some(msg) = conflict {
+                eprint(&format!("argus: {msg}\n"));
+                return 2;
+            }
+            if let Err(e) = settings::write_hotkeys_file(&cfg.hotkeys) {
+                eprint(&format!("argus: could not save config: {e}\n"));
+                return 2;
+            }
+            daemon::notify_reload();
+            print(&format!("{} = {canonical}\n", slot.key()))
+        }
+        HotkeyCmd::Reset => {
+            attach_console();
+            let defaults = HotkeysConfig::default();
+            if let Err(e) = settings::write_hotkeys_file(&defaults) {
+                eprint(&format!("argus: could not save config: {e}\n"));
+                return 2;
+            }
+            daemon::notify_reload();
+            print("Hotkeys reset to defaults.\n")
         }
     }
 }

@@ -10,6 +10,7 @@
 mod actions;
 mod cli;
 mod daemon;
+mod hotkey_dialog;
 mod icon;
 mod overlay_host;
 mod pin;
@@ -33,6 +34,8 @@ use argus_core::history::Recent;
 pub const WM_TRAY: u32 = WM_APP + 1;
 pub const WM_START_REGION: u32 = WM_APP + 2;
 pub const WM_WORKER: u32 = WM_APP + 3;
+pub const WM_OPEN_HOTKEYS: u32 = WM_APP + 4;
+pub const WM_RELOAD_CONFIG: u32 = WM_APP + 5;
 
 /// Process-wide application state (main thread only).
 pub struct App {
@@ -81,6 +84,7 @@ pub fn run() -> i32 {
         Ok(cli::Cmd::Help) => cli::print(cli::HELP),
         Ok(cli::Cmd::Version) => cli::print(concat!("argus ", env!("CARGO_PKG_VERSION"), "\n")),
         Ok(cli::Cmd::Capture(o)) => cli::run_capture(o),
+        Ok(cli::Cmd::Hotkeys(h)) => cli::run_hotkeys(h),
         Err(e) => {
             cli::attach_console();
             cli::eprint(&format!("argus: {e}\nTry `argus --help`.\n"));

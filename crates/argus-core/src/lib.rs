@@ -20,7 +20,7 @@ pub mod template;
 
 pub use annotate::{Annotation, Document, Tool};
 pub use color::Rgba;
-pub use config::Config;
+pub use config::{Config, HotkeySlot, HotkeysConfig};
 pub use geom::{Monitor, Point, PointF, Rect, VirtualDesktop};
 pub use hotkey::Hotkey;
 pub use image::Image;

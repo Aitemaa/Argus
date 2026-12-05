@@ -24,6 +24,7 @@ pub mod brand;
 pub mod canvas;
 mod chrome;
 pub mod font;
+pub mod hotkey_dialog;
 mod icons;
 pub mod overlay;
 pub mod render;
@@ -33,6 +34,7 @@ pub mod toast;
 mod toolbar;
 
 pub use font::{Font, Weight};
+pub use hotkey_dialog::{DialogAction, DialogInput, HotkeyDialog};
 pub use overlay::{
     CursorKind, Input, Key, Mods, MouseButton, Outcome, Overlay, OverlayInit, OverlayMode,
 };

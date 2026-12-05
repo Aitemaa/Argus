@@ -2,7 +2,7 @@
 // Paste into ~/.config/niri/config.kdl
 
 window-rule {
-    match app-id=r#"^argus\.pin$"#
+    match app-id=r#"^argus\.(pin|hotkeys)$"#
     open-floating true
     draw-border-with-background false
 }

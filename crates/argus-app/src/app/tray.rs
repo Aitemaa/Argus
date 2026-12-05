@@ -23,6 +23,7 @@ pub const IDM_EDIT_CONFIG: u32 = 5;
 pub const IDM_RELOAD: u32 = 6;
 pub const IDM_STARTUP: u32 = 7;
 pub const IDM_EXIT: u32 = 8;
+pub const IDM_HOTKEYS: u32 = 9;
 /// Recent item `i` (0 = newest) is `IDM_RECENT + i`.
 pub const IDM_RECENT: u32 = 100;
 
@@ -137,6 +138,7 @@ pub fn show_menu(hwnd: HWND) -> u32 {
         }
         item(menu, MF_POPUP, sub.0 as usize, "Recent captures");
         item(menu, MF_SEPARATOR, 0, "");
+        item(menu, MF_STRING, IDM_HOTKEYS as usize, "Hotkeys...");
         item(menu, MF_STRING, IDM_EDIT_CONFIG as usize, "Edit config");
         item(menu, MF_STRING, IDM_RELOAD as usize, "Reload config");
         let flags = if startup {

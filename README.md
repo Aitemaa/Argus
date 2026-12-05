@@ -74,6 +74,7 @@ Inside the overlay: `Enter`/`Ctrl+C` copy · `Ctrl+S` save · `O` OCR · `Ctrl+P
 `A R P H T B N` tools · `1`–`6` colors · wheel = size · `F` fill/backing · `Ctrl+Z`/`Ctrl+Y` ·
 arrows nudge (`Shift` ×10) · `Esc`/right-click cancel.
 
+Adjust hotkeys interactively via **Tray → Hotkeys...** (Windows) or `argus hotkeys`, or from the CLI (`argus hotkeys list`, `argus hotkeys set <action> <key>`, `argus hotkeys reset`).
 Config lives at `%APPDATA%\Argus\config.toml` on Windows and `${XDG_CONFIG_HOME:-~/.config}/argus/config.toml` on Linux
 (reloaded automatically on every capture).
 
@@ -85,6 +86,10 @@ argus capture --mode region --copy
 argus capture --mode ocr --stdout
 argus capture --mode window --out shot.png
 argus capture --mode fullscreen [--gdi] --out shot.jpg
+argus hotkeys                          # open the interactive hotkeys editor
+argus hotkeys list                     # print configured hotkeys
+argus hotkeys set region Alt+S         # update a hotkey (region|ocr|fullscreen|window)
+argus hotkeys reset                    # restore default hotkeys
 argus quit                             # Windows: stop the running tray daemon
 ```
 
