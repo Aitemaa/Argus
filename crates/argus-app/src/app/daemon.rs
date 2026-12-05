@@ -17,8 +17,8 @@ use argus_ui::toast::ToastKind;
 
 use super::actions::{self, Action};
 use super::{
-    WM_START_REGION, WM_TRAY, WM_WORKER, overlay_host, pin, settings, toast_host, tray, winutil,
-    with,
+    WM_OPEN_HOTKEYS, WM_RELOAD_CONFIG, WM_START_REGION, WM_TRAY, WM_WORKER, hotkey_dialog,
+    overlay_host, pin, settings, toast_host, tray, winutil, with,
 };
 
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
@@ -28,9 +28,31 @@ pub fn register_classes() {
     overlay_host::register();
     toast_host::register();
     pin::register();
+    hotkey_dialog::register();
 }
 
 /// Ask a running daemon (if any) to unregister hotkeys, remove the tray icon, and exit.
+/// Ask a running daemon to open the Hotkeys dialog; returns `true` if a daemon was found.
+pub fn notify_open_hotkeys() -> bool {
+    unsafe {
+        if let Ok(h) = FindWindowW(w!("ArgusDaemon"), PCWSTR::null()) {
+            let _ = AllowSetForegroundWindow(u32::MAX);
+            let _ = PostMessageW(Some(h), WM_OPEN_HOTKEYS, WPARAM(0), LPARAM(0));
+            return true;
+        }
+    }
+    false
+}
+
+/// Ask a running daemon (if any) to reload `config.toml` and rebind hotkeys.
+pub fn notify_reload() {
+    unsafe {
+        if let Ok(h) = FindWindowW(w!("ArgusDaemon"), PCWSTR::null()) {
+            let _ = PostMessageW(Some(h), WM_RELOAD_CONFIG, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
 pub fn quit() -> i32 {
     // SAFETY: `ArgusDaemon` is a static NUL-terminated class name; `PostMessageW` is safe
     // even if the target window closes concurrently.
@@ -103,6 +125,7 @@ fn on_menu(hwnd: HWND) {
             capture_delay();
             actions::trigger(Action::Fullscreen);
         }
+        tray::IDM_HOTKEYS => hotkey_dialog::open(Some(hwnd)),
         tray::IDM_EDIT_CONFIG => {
             if let Ok(p) = argus_win::paths::config_path() {
                 if !p.exists() {
@@ -141,6 +164,8 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             _ => {}
         },
         WM_START_REGION => actions::trigger(Action::Region),
+        WM_OPEN_HOTKEYS => hotkey_dialog::open(Some(hwnd)),
+        WM_RELOAD_CONFIG => settings::reload(false),
         WM_TRAY => match (lp.0 as u32) & 0xFFFF {
             WM_LBUTTONUP => actions::trigger(Action::Region),
             WM_RBUTTONUP | WM_CONTEXTMENU => on_menu(hwnd),
@@ -155,6 +180,7 @@ extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             let _ = DestroyWindow(hwnd);
         },
         WM_DESTROY => {
+            hotkey_dialog::close();
             settings::unregister_all(hwnd);
             tray::remove(hwnd);
             unsafe { PostQuitMessage(0) };

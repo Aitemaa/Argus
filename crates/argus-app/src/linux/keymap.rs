@@ -10,6 +10,8 @@ pub const KEY_LEFTCTRL: u32 = 29;
 pub const KEY_RIGHTCTRL: u32 = 97;
 pub const KEY_LEFTALT: u32 = 56;
 pub const KEY_RIGHTALT: u32 = 100;
+pub const KEY_LEFTMETA: u32 = 125;
+pub const KEY_RIGHTMETA: u32 = 126;
 pub const KEY_CAPSLOCK: u32 = 58;
 
 /// Translate a Linux evdev keycode into `argus_ui::Key` (uppercase letters/digits regardless of
@@ -146,6 +148,77 @@ pub fn evdev_to_char(code: u32, shift: bool, caps_lock: bool) -> Option<char> {
     }
 }
 
+/// Translate a Linux evdev keycode into the Windows virtual-key code space used by
+/// `argus_core::Hotkey` and `argus_ui::HotkeyDialog`.
+pub fn evdev_to_vk(code: u32) -> Option<u16> {
+    let vk = match code {
+        KEY_LEFTSHIFT | KEY_RIGHTSHIFT => 0x10,
+        KEY_LEFTCTRL | KEY_RIGHTCTRL => 0x11,
+        KEY_LEFTALT | KEY_RIGHTALT => 0x12,
+        KEY_LEFTMETA | KEY_RIGHTMETA => 0x5B,
+        1 => 0x1B,       // Escape
+        15 => 0x09,      // Tab
+        28 | 96 => 0x0D, // Enter
+        57 => 0x20,      // Space
+        99 => 0x2C,      // PrintScreen / SysRq
+        102 => 0x24,     // Home
+        103 => 0x26,     // Up
+        104 => 0x21,     // PageUp
+        107 => 0x23,     // End
+        108 => 0x28,     // Down
+        109 => 0x22,     // PageDown
+        110 => 0x2D,     // Insert
+        111 => 0x2E,     // Delete
+        // Digits
+        2 => b'1' as u16,
+        3 => b'2' as u16,
+        4 => b'3' as u16,
+        5 => b'4' as u16,
+        6 => b'5' as u16,
+        7 => b'6' as u16,
+        8 => b'7' as u16,
+        9 => b'8' as u16,
+        10 => b'9' as u16,
+        11 => b'0' as u16,
+        // Letters
+        16 => b'Q' as u16,
+        17 => b'W' as u16,
+        18 => b'E' as u16,
+        19 => b'R' as u16,
+        20 => b'T' as u16,
+        21 => b'Y' as u16,
+        22 => b'U' as u16,
+        23 => b'I' as u16,
+        24 => b'O' as u16,
+        25 => b'P' as u16,
+        30 => b'A' as u16,
+        31 => b'S' as u16,
+        32 => b'D' as u16,
+        33 => b'F' as u16,
+        34 => b'G' as u16,
+        35 => b'H' as u16,
+        36 => b'J' as u16,
+        37 => b'K' as u16,
+        38 => b'L' as u16,
+        44 => b'Z' as u16,
+        45 => b'X' as u16,
+        46 => b'C' as u16,
+        47 => b'V' as u16,
+        48 => b'B' as u16,
+        49 => b'N' as u16,
+        50 => b'M' as u16,
+        // F1..F10
+        59..=68 => 0x70 + (code - 59) as u16,
+        // F11..F12
+        87 => 0x7A,
+        88 => 0x7B,
+        // F13..F24
+        183..=194 => 0x7C + (code - 183) as u16,
+        _ => return None,
+    };
+    Some(vk)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -162,5 +235,16 @@ mod tests {
         assert_eq!(evdev_to_char(30, true, true), Some('a'));
         assert_eq!(evdev_to_char(2, true, false), Some('!'));
         assert_eq!(evdev_to_char(57, false, false), Some(' '));
+    }
+
+    #[test]
+    fn maps_evdev_to_vk() {
+        assert_eq!(evdev_to_vk(31), Some(b'S' as u16));
+        assert_eq!(evdev_to_vk(99), Some(0x2C)); // PrintScreen
+        assert_eq!(evdev_to_vk(59), Some(0x70)); // F1
+        assert_eq!(evdev_to_vk(88), Some(0x7B)); // F12
+        assert_eq!(evdev_to_vk(194), Some(0x87)); // F24
+        assert_eq!(evdev_to_vk(KEY_LEFTMETA), Some(0x5B));
+        assert_eq!(evdev_to_vk(9999), None);
     }
 }

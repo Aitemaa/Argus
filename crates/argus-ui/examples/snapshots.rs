@@ -5,10 +5,12 @@
 mod common;
 
 use argus_core::config::DefaultAction;
-use argus_core::{Image, Rect};
+use argus_core::{HotkeysConfig, Image, Point, Rect};
 use argus_ui::brand::render_app_icon;
 use argus_ui::toast::{self, Toast, ToastKind};
-use argus_ui::{Font, Input, Key, Mods, Outcome, Overlay, OverlayMode, Palette};
+use argus_ui::{
+    DialogInput, Font, HotkeyDialog, Input, Key, Mods, Outcome, Overlay, OverlayMode, Palette,
+};
 use common::*;
 
 /// Script: select a region on the left monitor and use every tool once.
@@ -328,6 +330,30 @@ fn scenarios(scene: &Scene, font: &Font, pal: Palette, suffix: &str) {
         y += r.image.height as usize - 8;
     }
     save_png(&n("06_toasts"), bw, bh, &bg.data);
+
+    // 8. Hotkeys dialog (idle + recording state).
+    let mut dlg = HotkeyDialog::new(HotkeysConfig::default(), font.clone(), pal, 1.5);
+    let img = dlg.render();
+    save_png(&n("08_hotkeys"), img.width, img.height, &img.data);
+
+    // Click row 1 ("Region capture") to show recording state with held modifiers.
+    let click_pt = Point::new((340.0 * 1.5) as i32, (92.0 * 1.5) as i32);
+    dlg.handle(DialogInput::MouseDown(click_pt));
+    dlg.handle(DialogInput::MouseUp(click_pt));
+    dlg.handle(DialogInput::KeyDown {
+        vk: 0x11,
+        ctrl: true,
+        shift: true,
+        alt: false,
+        win: false,
+    });
+    let img = dlg.render();
+    save_png(
+        &n("08b_hotkeys_recording"),
+        img.width,
+        img.height,
+        &img.data,
+    );
 }
 
 fn main() {

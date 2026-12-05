@@ -9,7 +9,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     UnregisterHotKey,
 };
 
-use argus_core::{Config, Hotkey};
+use argus_core::{Config, Hotkey, HotkeySlot, HotkeysConfig};
 use argus_ui::toast::{Toast, ToastKind};
 
 use super::{toast_host, tray, with};
@@ -138,6 +138,108 @@ fn apply(hwnd: HWND, errs: &mut Vec<(&'static str, String)>) {
     if !taken.is_empty() {
         errs.push(("Hotkey unavailable (already in use)", taken.join(", ")));
     }
+}
+
+fn slot_id(slot: HotkeySlot) -> i32 {
+    match slot {
+        HotkeySlot::Region => HK_REGION,
+        HotkeySlot::Ocr => HK_OCR,
+        HotkeySlot::Fullscreen => HK_FULLSCREEN,
+        HotkeySlot::ActiveWindow => HK_WINDOW,
+    }
+}
+
+fn register_one(hwnd: HWND, slot: HotkeySlot, h: Hotkey) -> bool {
+    let mut m = MOD_NOREPEAT;
+    for (on, flag) in [
+        (h.ctrl, MOD_CONTROL),
+        (h.shift, MOD_SHIFT),
+        (h.alt, MOD_ALT),
+        (h.win, MOD_WIN),
+    ] {
+        if on {
+            m |= flag;
+        }
+    }
+    unsafe {
+        RegisterHotKey(
+            Some(hwnd),
+            slot_id(slot),
+            HOT_KEY_MODIFIERS(m.0),
+            h.vk as u32,
+        )
+    }
+    .is_ok()
+}
+
+/// Re-register the currently active config hotkeys silently (used after recording ends).
+pub fn reapply_current(hwnd: HWND) {
+    let mut errs = Vec::new();
+    apply(hwnd, &mut errs);
+}
+
+/// Write `hotkeys` into `%APPDATA%\Argus\config.toml` while preserving comments and other keys.
+pub fn write_hotkeys_file(hotkeys: &HotkeysConfig) -> Result<(), String> {
+    let p = path().ok_or("cannot locate %APPDATA%")?;
+    let existing = if p.exists() {
+        std::fs::read_to_string(&p).map_err(|e| e.to_string())?
+    } else {
+        Config::default_toml().to_string()
+    };
+    let updated = argus_core::config::update_hotkeys_toml(&existing, hotkeys);
+    std::fs::write(&p, updated).map_err(|e| e.to_string())
+}
+
+/// Test-register `hotkeys` (when running inside the daemon), save to `config.toml`, and update
+/// in-memory config + tray tooltip. On OS conflict, restores previous hotkeys and returns a
+/// human-readable error plus the conflicting slot mask.
+pub fn save_hotkeys(
+    daemon_hwnd: Option<HWND>,
+    hotkeys: &HotkeysConfig,
+) -> Result<(), (String, [bool; 4])> {
+    let (bad, msg) = hotkeys.conflicts();
+    if let Some(m) = msg {
+        return Err((m, bad));
+    }
+
+    if let Some(hwnd) = daemon_hwnd {
+        unregister_all(hwnd);
+        let mut failed = [false; 4];
+        let mut taken = Vec::new();
+        for slot in HotkeySlot::ALL {
+            let Ok(h) = Hotkey::parse(hotkeys.get(slot)) else {
+                failed[slot.index()] = true;
+                continue;
+            };
+            if !register_one(hwnd, slot, h) {
+                failed[slot.index()] = true;
+                taken.push(format!("{} ({})", h.display(), slot.label()));
+            }
+        }
+        if !taken.is_empty() {
+            reapply_current(hwnd);
+            return Err((
+                format!("Already in use by another app: {}", taken.join(", ")),
+                failed,
+            ));
+        }
+    }
+
+    if let Err(e) = write_hotkeys_file(hotkeys) {
+        if let Some(hwnd) = daemon_hwnd {
+            reapply_current(hwnd);
+        }
+        return Err((format!("Could not save config: {e}"), [false; 4]));
+    }
+
+    with(|a| {
+        a.cfg.hotkeys = hotkeys.clone();
+        a.cfg_mtime = mtime();
+    });
+    if daemon_hwnd.is_some() {
+        tray::update_tip();
+    }
+    Ok(())
 }
 
 pub fn unregister_all(hwnd: HWND) {

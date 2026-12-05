@@ -1,6 +1,7 @@
 //! Linux (Wayland) application entrypoint: interactive region/OCR overlay, fullscreen & window
 //! capture, floating pin window, CLI, and XDG config loading.
 
+mod hotkey_host;
 mod keymap;
 mod overlay_host;
 mod pin_host;
@@ -10,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use argus_core::config::ImageFormat;
 use argus_core::template::{render_filename, unique_name};
-use argus_core::{Config, Image, ocr_text};
+use argus_core::{Config, Hotkey, HotkeySlot, HotkeysConfig, Image, ocr_text};
 use argus_linux::dialog::DialogOutcome;
 use argus_linux::notify::Urgency;
 use argus_ui::{Font, Outcome, OverlayMode, Palette};
@@ -21,6 +22,11 @@ Argus Snap - instant screenshot, annotation and OCR tool (Linux / Wayland)
 USAGE:
     argus                         start an interactive region capture
     argus capture [OPTIONS]       one-shot capture (composable for compositor binds & scripts)
+    argus hotkeys                 open the interactive hotkeys editor
+    argus hotkeys list            print configured hotkeys
+    argus hotkeys set <ACTION> <KEY>
+                                  change a hotkey (region|ocr|fullscreen|window)
+    argus hotkeys reset           restore default hotkeys
     argus --help | --version
 
 CAPTURE OPTIONS:
@@ -48,10 +54,18 @@ struct Opts {
     interactive: bool,
 }
 
+enum HotkeyCmd {
+    Dialog,
+    List,
+    Set(HotkeySlot, String),
+    Reset,
+}
+
 enum Cmd {
     Help,
     Version,
     Capture(Opts),
+    Hotkeys(HotkeyCmd),
 }
 
 fn parse(args: &[String]) -> Result<Cmd, String> {
@@ -68,6 +82,7 @@ fn parse(args: &[String]) -> Result<Cmd, String> {
     match first.as_str() {
         "--help" | "-h" | "help" => Ok(Cmd::Help),
         "--version" | "-V" => Ok(Cmd::Version),
+        "hotkeys" | "hotkey" => parse_hotkeys(&args[1..]),
         "capture" => {
             let mut o = Opts {
                 mode: Mode::Region,
@@ -124,6 +139,7 @@ pub fn run() -> i32 {
             0
         }
         Ok(Cmd::Capture(o)) => run_capture(o),
+        Ok(Cmd::Hotkeys(h)) => run_hotkeys(h),
         Err(e) => {
             eprintln!("argus: {e}\nTry `argus --help`.");
             2
@@ -382,6 +398,107 @@ fn save_interactive(cfg: &Config, img: &Image) -> Result<(), String> {
     Ok(())
 }
 
+fn parse_hotkeys(args: &[String]) -> Result<Cmd, String> {
+    let Some(sub) = args.first() else {
+        return Ok(Cmd::Hotkeys(HotkeyCmd::Dialog));
+    };
+    match sub.as_str() {
+        "--help" | "-h" | "help" => Ok(Cmd::Help),
+        "list" | "--list" => Ok(Cmd::Hotkeys(HotkeyCmd::List)),
+        "reset" | "--reset" => Ok(Cmd::Hotkeys(HotkeyCmd::Reset)),
+        "set" => {
+            let slot_name = args
+                .get(1)
+                .ok_or("usage: argus hotkeys set <region|ocr|fullscreen|window> <KEY>")?;
+            let key_str = args
+                .get(2)
+                .ok_or("usage: argus hotkeys set <region|ocr|fullscreen|window> <KEY>")?;
+            if args.len() > 3 {
+                return Err(format!("unexpected argument '{}'", args[3]));
+            }
+            let slot = HotkeySlot::from_name(slot_name).ok_or_else(|| {
+                format!(
+                    "unknown hotkey action '{slot_name}' (expected region, ocr, fullscreen, or window)"
+                )
+            })?;
+            let hk = Hotkey::parse(key_str).map_err(|e| e.to_string())?;
+            Ok(Cmd::Hotkeys(HotkeyCmd::Set(slot, hk.display())))
+        }
+        other => Err(format!("unknown hotkeys subcommand '{other}'")),
+    }
+}
+
+fn write_hotkeys_file(hotkeys: &HotkeysConfig) -> Result<(), String> {
+    let p = argus_linux::paths::config_path().map_err(|e| e.to_string())?;
+    let existing = if p.exists() {
+        std::fs::read_to_string(&p).map_err(|e| e.to_string())?
+    } else {
+        argus_linux::paths::default_config_toml()
+    };
+    let updated = argus_core::config::update_hotkeys_toml(&existing, hotkeys);
+    std::fs::write(&p, updated).map_err(|e| e.to_string())
+}
+
+fn run_hotkeys(cmd: HotkeyCmd) -> i32 {
+    match cmd {
+        HotkeyCmd::Dialog => {
+            let cfg = load_config(true);
+            let palette = resolve_palette(&cfg);
+            let font = load_font();
+            match hotkey_host::run_hotkeys_dialog(cfg.hotkeys, font, palette) {
+                Ok(Some(hk)) => {
+                    if let Err(e) = write_hotkeys_file(&hk) {
+                        eprintln!("argus: could not save config: {e}");
+                        return 2;
+                    }
+                    argus_linux::notify::send(
+                        Urgency::Normal,
+                        "Hotkeys updated",
+                        &format!("Region: {}", hk.region),
+                    );
+                    0
+                }
+                Ok(None) => 0,
+                Err(e) => {
+                    eprintln!("argus: {e}");
+                    2
+                }
+            }
+        }
+        HotkeyCmd::List => {
+            let cfg = load_config(false);
+            for slot in HotkeySlot::ALL {
+                println!("{:<14} {}", slot.key(), cfg.hotkeys.get(slot));
+            }
+            0
+        }
+        HotkeyCmd::Set(slot, canonical) => {
+            let mut cfg = load_config(false);
+            cfg.hotkeys.set(slot, &canonical);
+            let (_, conflict) = cfg.hotkeys.conflicts();
+            if let Some(msg) = conflict {
+                eprintln!("argus: {msg}");
+                return 2;
+            }
+            if let Err(e) = write_hotkeys_file(&cfg.hotkeys) {
+                eprintln!("argus: could not save config: {e}");
+                return 2;
+            }
+            println!("{} = {canonical}", slot.key());
+            0
+        }
+        HotkeyCmd::Reset => {
+            let defaults = HotkeysConfig::default();
+            if let Err(e) = write_hotkeys_file(&defaults) {
+                eprintln!("argus: could not save config: {e}");
+                return 2;
+            }
+            println!("Hotkeys reset to defaults.");
+            0
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -413,5 +530,30 @@ mod tests {
         };
         assert!(o.mode == Mode::Fullscreen && o.out == Some(PathBuf::from("/tmp/a.png")));
         assert!(parse(&s(&["capture", "--mode", "nope"])).is_err());
+    }
+
+    #[test]
+    fn parses_hotkeys_subcommands() {
+        assert!(matches!(
+            parse(&s(&["hotkeys"])).unwrap(),
+            Cmd::Hotkeys(HotkeyCmd::Dialog)
+        ));
+        assert!(matches!(
+            parse(&s(&["hotkeys", "list"])).unwrap(),
+            Cmd::Hotkeys(HotkeyCmd::List)
+        ));
+        assert!(matches!(
+            parse(&s(&["hotkeys", "reset"])).unwrap(),
+            Cmd::Hotkeys(HotkeyCmd::Reset)
+        ));
+        let Cmd::Hotkeys(HotkeyCmd::Set(slot, key)) =
+            parse(&s(&["hotkeys", "set", "window", "alt+shift+w"])).unwrap()
+        else {
+            panic!("expected hotkeys set");
+        };
+        assert_eq!(slot, HotkeySlot::ActiveWindow);
+        assert_eq!(key, "Shift+Alt+W");
+        assert!(parse(&s(&["hotkeys", "set", "bogus", "Alt+X"])).is_err());
+        assert!(parse(&s(&["hotkeys", "set", "region", "Ctrl+"])).is_err());
     }
 }

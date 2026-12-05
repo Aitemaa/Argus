@@ -83,6 +83,53 @@ impl Hotkey {
         out.push_str(&key_name(self.vk));
         out
     }
+
+    /// True if `vk` is a modifier virtual-key code (Ctrl, Shift, Alt, Win, left/right or generic).
+    pub fn is_modifier_vk(vk: u16) -> bool {
+        matches!(vk, 0x10..=0x12 | 0x5B | 0x5C | 0xA0..=0xA5)
+    }
+
+    /// True if `vk` is a supported non-modifier hotkey trigger key.
+    pub fn is_supported_vk(vk: u16) -> bool {
+        NAMED.iter().any(|(_, v)| *v == vk) || matches!(vk, 0x30..=0x39 | 0x41..=0x5A | 0x70..=0x87)
+    }
+
+    /// True if `vk` is safe to bind without any modifier key during interactive recording
+    /// (`PrintScreen` or `F1`–`F24`).
+    pub fn allows_unmodified(vk: u16) -> bool {
+        vk == 0x2C || (0x70..=0x87).contains(&vk)
+    }
+
+    /// Construct a [`Hotkey`] from modifiers and a Windows virtual-key code, if `vk` is supported.
+    pub fn from_vk(ctrl: bool, shift: bool, alt: bool, win: bool, vk: u16) -> Option<Hotkey> {
+        if !Self::is_supported_vk(vk) {
+            return None;
+        }
+        Some(Hotkey {
+            ctrl,
+            shift,
+            alt,
+            win,
+            vk,
+        })
+    }
+
+    /// True if at least one modifier is held.
+    pub fn has_modifier(&self) -> bool {
+        self.ctrl || self.shift || self.alt || self.win
+    }
+
+    /// Canonical prefix for currently held modifiers (e.g. `"Ctrl+Shift+"`, or `""` when none).
+    pub fn format_modifiers(ctrl: bool, shift: bool, alt: bool, win: bool) -> String {
+        let mut out = String::new();
+        for (on, name) in [(ctrl, "Ctrl"), (shift, "Shift"), (alt, "Alt"), (win, "Win")] {
+            if on {
+                out.push_str(name);
+                out.push('+');
+            }
+        }
+        out
+    }
 }
 
 /// Named (non letter/digit/F-key) keys: (canonical name, vk).
@@ -251,5 +298,37 @@ mod tests {
                 assert_eq!(Hotkey::parse(&h.display()).unwrap(), h, "{}", h.display());
             }
         }
+    }
+
+    #[test]
+    fn vk_helpers_and_modifier_formatting() {
+        assert!(Hotkey::is_modifier_vk(0x10));
+        assert!(Hotkey::is_modifier_vk(0x11));
+        assert!(Hotkey::is_modifier_vk(0x12));
+        assert!(Hotkey::is_modifier_vk(0x5B));
+        assert!(Hotkey::is_modifier_vk(0xA2));
+        assert!(!Hotkey::is_modifier_vk(b'S' as u16));
+
+        assert!(Hotkey::allows_unmodified(0x2C)); // PrintScreen
+        assert!(Hotkey::allows_unmodified(0x70)); // F1
+        assert!(Hotkey::allows_unmodified(0x87)); // F24
+        assert!(!Hotkey::allows_unmodified(b'S' as u16));
+        assert!(!Hotkey::allows_unmodified(0x20)); // Space
+
+        let h = Hotkey::from_vk(true, true, false, false, b'S' as u16).unwrap();
+        assert_eq!(h.display(), "Ctrl+Shift+S");
+        assert!(h.has_modifier());
+        assert!(Hotkey::from_vk(false, false, false, false, 0x1B).is_none()); // Escape
+        assert!(Hotkey::from_vk(true, false, false, false, 0x11).is_none()); // Ctrl itself
+
+        assert_eq!(Hotkey::format_modifiers(false, false, false, false), "");
+        assert_eq!(
+            Hotkey::format_modifiers(true, true, false, false),
+            "Ctrl+Shift+"
+        );
+        assert_eq!(
+            Hotkey::format_modifiers(true, false, true, true),
+            "Ctrl+Alt+Win+"
+        );
     }
 }
