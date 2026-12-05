@@ -1,7 +1,7 @@
 ; Argus Snap Windows installer (Inno Setup 6).
 ;
 ; Built by .github/workflows/release.yml:
-;   ISCC /DAppVersion=0.1.4 /DSourceDir=<abs>\target\x86_64-pc-windows-msvc\release /DOutputDir=<abs>\dist packaging\windows\argus.iss
+;   ISCC /DAppVersion=0.1.5 /DSourceDir=<abs>\target\x86_64-pc-windows-msvc\release /DOutputDir=<abs>\dist packaging\windows\argus.iss
 ;
 ; Relative paths in this script resolve from this folder, so pass absolute paths on the command line.
 ;

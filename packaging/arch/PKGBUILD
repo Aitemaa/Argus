@@ -1,6 +1,6 @@
 # Maintainer: Ignatius Karel <https://github.com/Aitemaa/Argus>
 pkgname=argus
-pkgver=0.1.4
+pkgver=0.1.5
 pkgrel=1
 pkgdesc="Argus Snap — instant native pure-Rust screenshot, annotation & OCR tool for Wayland/Niri"
 arch=('x86_64')
