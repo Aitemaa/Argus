@@ -110,7 +110,9 @@ to `snapshots-out/`, and `--example bench_paint` measures 4K repaint times.
 
 ### Linux (Wayland — Niri, Hyprland, Sway, wlroots compositors)
 
-No C compiler or system GUI `-dev` libraries are required — only a Rust toolchain.
+Download `argus-<version>-linux-x64.tar.gz` from the [Releases](https://github.com/Aitemaa/Argus/releases) page (needs glibc 2.36 or newer, such as Debian 12 or Ubuntu 24.04), unpack it, and run `./packaging/linux/install.sh`.
+
+To build from source instead, no C compiler or system GUI `-dev` libraries are required — only a Rust toolchain.
 
 ```bash
 # Build and install per-user to ~/.local/bin + ~/.local/share (no sudo):
@@ -147,7 +149,7 @@ cargo build --release -p argus-app          # on Windows → target/release/argu
 To build the Inno Setup 6 installer locally on Windows:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.5 /DSourceDir="$PWD\target\release" /DOutputDir="$PWD\target\release" packaging\windows\argus.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.6 /DSourceDir="$PWD\target\release" /DOutputDir="$PWD\target\release" packaging\windows\argus.iss
 ```
 
 Cross-compiling from Linux: `cargo xwin build --release -p argus-app --target x86_64-pc-windows-msvc`

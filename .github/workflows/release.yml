@@ -104,7 +104,8 @@ jobs:
           if-no-files-found: error
 
   linux:
-    runs-on: ubuntu-latest
+    # A newer runner raises the minimum glibc of the binary.
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     permissions:
       contents: write
